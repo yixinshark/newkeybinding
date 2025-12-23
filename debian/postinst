@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "triggered" ]; then
+    if [ -x /usr/bin/dbus-send ]; then
+        dbus-send --session --type=method_call --dest=org.deepin.dde.Keybinding1 \
+            /org/deepin/dde/Keybinding1 org.deepin.dde.Keybinding1.ReloadConfigs || true
+    fi
+    exit 0
+fi
+
+# DEBHELPER#

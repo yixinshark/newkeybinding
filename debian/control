@@ -1,0 +1,12 @@
+Source: dde-shortcut-manager
+Section: utils
+Priority: optional
+Maintainer: Deepin Packages Builder <packages@deepin.com>
+Build-Depends: debhelper (>= 12), cmake, pkg-config, qt6-base-dev, qt6-tools-dev, libxcb1-dev, libxcb-keysyms1-dev, libxcb-record0-dev, libx11-dev, libwayland-dev
+Standards-Version: 4.5.1
+
+Package: dde-shortcut-manager
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Deepin Keybinding Manager
+ Service for managing global shortcuts and gestures in Deepin Desktop Environment.

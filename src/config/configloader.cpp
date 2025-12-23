@@ -1,0 +1,263 @@
+#include "configloader.h"
+#include "core/shortcutconfig.h"
+
+#include <QDir>
+#include <QDebug>
+#include <QSettings>
+#include <QSet>
+#include <dconfig.h>
+#include <qlogging.h>
+#include <qobject.h>
+
+const QString APP_ID = "org.deepin.dde.keybinding";
+const QString CONFIG_NAME = "org.deepin.shortcut";
+const QString CONFIG_SUBPATH_DIR = "/usr/share/dde-keybinding/";
+
+DCORE_USE_NAMESPACE
+
+ConfigLoader::ConfigLoader(QObject *parent)
+    : QObject(parent)
+{
+}
+
+void ConfigLoader::scanForConfigs()
+{
+    QSet<QString> foundSubPaths = discoverSubPaths();
+    qInfo() << "ConfigLoader: Found subpaths:" << foundSubPaths;
+
+    // Process Found SubPaths
+    for (const QString &subPath : foundSubPaths) {
+        if (!m_configs.contains(subPath)) {
+            loadConfig(subPath);
+        } else {
+            // has conflict
+            qWarning() << "ConfigLoader: SubPath conflict:" << subPath;
+        }
+    }
+}
+
+void ConfigLoader::reload()
+{
+    qInfo() << "ConfigLoader reloading (Smart Diff INI-only)...";
+    QSet<QString> currentSubPaths = discoverSubPaths();
+    
+    // Compare with existing configs (Remove Stale)
+    QList<QString> existingSubPaths = m_configs.keys();
+    for (const QString &subPath : existingSubPaths) {
+        if (!currentSubPaths.contains(subPath)) {
+            // Removed
+            qInfo() << "Config removed:" << subPath;
+            if (m_subPathToId.contains(subPath)) {
+                QString id = m_subPathToId.take(subPath);
+                emit configRemoved(id);
+            }
+            
+            // Delete config
+            DConfig *config = m_configs.take(subPath);
+            if (config) config->deleteLater();
+        }
+    }
+    
+    // Add New
+    for (const QString &subPath : currentSubPaths) {
+        if (!m_configs.contains(subPath)) {
+            qInfo() << "Config added:" << subPath;
+            loadConfig(subPath, true);
+        }
+    }
+}
+
+void ConfigLoader::resetConfig()
+{
+    QList<DConfig *> allConfigs = m_configs.values();
+    for (auto *config : allConfigs) {
+        // reset hotkeys, has valueChanged signal for dconfig
+        config->reset("hotkeys");
+    }
+}
+
+void ConfigLoader::updateValue(const QString &id, const QString &key, const QVariant &value)
+{
+    if (m_configs.contains(id)) {
+        m_configs[id]->setValue(key, value);
+    } else {
+        qWarning() << "ConfigLoader: Update value failed, config not found:" << id << key << value;
+    }
+}
+
+QSet<QString> ConfigLoader::discoverSubPaths()
+{
+    // Accumulate all found subpaths
+    QSet<QString> foundSubPaths;
+
+    QDir regDir(CONFIG_SUBPATH_DIR);
+    if (!regDir.exists()) {
+        return foundSubPaths;
+    }
+    
+    // Scan INIs
+    QStringList iniFiles = regDir.entryList(QStringList() << "*.ini", QDir::Files | QDir::NoDotAndDotDot);
+    for (const QString &iniFile : iniFiles) {
+        QString fullPath = CONFIG_SUBPATH_DIR + iniFile;
+        QSettings settings(fullPath, QSettings::IniFormat);
+        settings.beginGroup("Config");
+        
+        QVariant subPathsVar = settings.value("SubPaths");
+        if (!subPathsVar.isValid()) {
+            subPathsVar = settings.value("SubPath");
+        }
+        
+        QString subPathsStr;
+        if (subPathsVar.typeId() == QMetaType::QStringList) {
+            subPathsStr = subPathsVar.toStringList().join(",");
+        } else {
+            subPathsStr = subPathsVar.toString();
+        }
+        
+        settings.endGroup();
+
+        qInfo() << "ConfigLoader: File:" << fullPath << "Status:" << settings.status() << "Raw Value:" << subPathsStr;
+
+        if (!subPathsStr.isEmpty()) {
+            // Use comma as separator
+            QStringList subPaths = subPathsStr.split(",", Qt::SkipEmptyParts);
+            qInfo() << "ConfigLoader: Parsed subpaths:" << subPaths;
+            for (const QString &subPath : subPaths) {
+                foundSubPaths.insert(subPath.trimmed());
+            }
+        }
+    }
+
+    return foundSubPaths;
+}
+
+void ConfigLoader::loadConfig(const QString &subPath, bool newOne)
+{
+    qDebug() << "Loading config from:" << subPath;
+    // Check if it's a shortcut or gesture config
+    bool isKey = subPath.contains(".shortcut");
+    bool isGesture = subPath.contains(".gesture");
+
+    if (!isKey && !isGesture) {
+        qWarning() << "Skipping" << subPath << "(not shortcut or gesture)";
+        return;
+    }
+
+    DConfig *config = DConfig::create(APP_ID, CONFIG_NAME, "/"+subPath, this);
+    if (!config->isValid()) {
+        qWarning() << "Failed to create DConfig for" << subPath;
+        delete config;
+        return;
+    }
+
+    if (isKey) {
+        KeyConfig keyConfig = parseKeyConfig(config);
+        if (!keyConfig.isValid()) {
+            qWarning() << "Failed to parse KeyConfig:" << subPath;
+            config->deleteLater();
+            return;
+        }
+
+        qDebug() << "Parsed KeyConfig:" << keyConfig.appId << keyConfig.hotkeys << subPath;
+        connect(config, &DConfig::valueChanged, this, [this, subPath](const QString &key) {
+            KeyConfig updatedConfig = parseKeyConfig(m_configs.value(subPath));
+            emit keyConfigChanged(updatedConfig);
+        });
+
+        m_subPathToId.insert(subPath, keyConfig.getId());
+
+        if (newOne) {
+            emit keyConfigAdded(keyConfig);
+        } else {
+            m_keys.append(keyConfig);
+        }
+    } else {
+        GestureConfig gestureConfig = parseGestureConfig(config);
+        if (!gestureConfig.isValid()) {
+            qWarning() << "Failed to parse GestureConfig:" << subPath;
+            config->deleteLater();
+            return;
+        }
+
+        qDebug() << "Parsed GestureConfig:" << gestureConfig.appId << subPath;
+        connect(config, &DConfig::valueChanged, this, [this, subPath](const QString &key) {
+            GestureConfig updatedConfig = parseGestureConfig(m_configs.value(subPath));
+            emit gestureConfigChanged(updatedConfig);
+        });
+
+        m_subPathToId.insert(subPath, gestureConfig.getId());
+
+        if (newOne) {
+            emit gestureConfigAdded(gestureConfig);
+        } else {
+            m_gestures.append(gestureConfig);
+        }
+    }
+
+    m_configs.insert(subPath, config);
+}
+
+KeyConfig ConfigLoader::parseKeyConfig(DConfig *config)
+{
+    KeyConfig keyConfig;
+    keyConfig.subPath = config->subpath();
+    keyConfig.appId = config->value("appId").toString();
+    keyConfig.displayName = config->value("displayName").toString();
+    keyConfig.enabled = config->value("enabled").toBool();
+    keyConfig.modifiable = config->value("modifiable").toBool();
+    keyConfig.triggerType = config->value("triggerType").toInt();
+    keyConfig.triggerValue = config->value("triggerValue").toStringList();
+    keyConfig.category = config->value("category").toInt(); 
+    keyConfig.hotkeys = config->value("hotkeys").toStringList();
+    return keyConfig;
+}
+
+GestureConfig ConfigLoader::parseGestureConfig(DConfig *config)
+{
+    GestureConfig gestureConfig;
+    gestureConfig.subPath = config->subpath();
+    gestureConfig.appId = config->value("appId").toString();
+    gestureConfig.displayName = config->value("displayName").toString();
+    gestureConfig.enabled = config->value("enabled").toBool();
+    gestureConfig.modifiable = config->value("modifiable").toBool();
+    gestureConfig.triggerType = config->value("triggerType").toInt();
+    gestureConfig.triggerValue = config->value("triggerValue").toStringList();
+    gestureConfig.category = config->value("category").toInt();
+    gestureConfig.gestureType = config->value("gestureType").toInt();
+    gestureConfig.fingerCount = config->value("fingerCount").toInt();
+    gestureConfig.direction = config->value("direction").toInt();
+    return gestureConfig;
+}
+
+void ConfigLoader::dumpConfigs()
+{
+    qDebug() << "--- Registered Keybindings (from Config) ---";
+    for (const KeyConfig &config : m_keys) {
+        qDebug().noquote() << QString("  ID: %1").arg(config.getId());
+        qDebug().noquote() << QString("  Hotkeys: %1").arg(config.hotkeys.join(", "));
+        qDebug().noquote() << QString("  Action:  %1").arg(config.triggerValue.join(" "));
+        qDebug() << "";
+    }
+
+    if (!m_gestures.isEmpty()) {
+        qDebug() << "--- Registered Gestures (from Config) ---";
+        for (const GestureConfig &config : m_gestures) {
+            QString directionStr;
+            switch (config.direction) {
+            case 1: directionStr = "Down"; break;
+            case 2: directionStr = "Left"; break;
+            case 3: directionStr = "Up"; break;
+            case 4: directionStr = "Right"; break;
+            default: directionStr = "None"; break;
+            }
+
+            qDebug().noquote() << QString("  ID: %1").arg(config.getId());
+            qDebug().noquote() << QString("  Type:    %1 (%2 fingers, %3)")
+                                 .arg(config.gestureType == 1 ? "Swipe" : "Hold")
+                                 .arg(config.fingerCount)
+                                 .arg(directionStr);
+            qDebug().noquote() << QString("  Action:  %1").arg(config.triggerValue.join(" "));
+            qDebug() << "";
+        }
+    }
+}

@@ -1,0 +1,74 @@
+cmake_minimum_required(VERSION 3.16)
+project(dde-shortcut-manager VERSION 0.1 LANGUAGES CXX C)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+
+find_package(Qt6 REQUIRED COMPONENTS Core DBus WaylandClient)
+find_package(Dtk6 REQUIRED COMPONENTS Core)
+find_package(PkgConfig REQUIRED)
+
+pkg_check_modules(XCB REQUIRED xcb xcb-keysyms xcb-record xcb-xtest)
+pkg_check_modules(X11 REQUIRED x11)
+pkg_check_modules(WAYLAND_CLIENT REQUIRED wayland-client)
+
+add_executable(dde-shortcut-manager
+    src/main.cpp
+    src/core/keybindingmanager.cpp
+    src/core/keybindingmanager.h
+    src/core/gesturemanager.cpp
+    src/core/gesturemanager.h
+    src/core/qkeysequenceconverter.cpp
+    src/core/qkeysequenceconverter.h
+    src/core/actionexecutor.cpp
+    src/core/actionexecutor.h
+    src/core/shortcutconfig.h
+    src/config/configloader.cpp
+    src/config/configloader.h
+    src/config/dconfigmanager.cpp
+    src/config/dconfigmanager.h
+    src/backend/abstractkeyhandler.h
+    src/backend/abstractgesturehandler.h
+    src/backend/x11/x11keyhandler.cpp
+    src/backend/x11/x11keyhandler.h
+    src/backend/x11/x11helper.cpp
+    src/backend/wayland/treelandwrapper.cpp
+    src/backend/wayland/treelandwrapper.h
+    src/backend/wayland/waylandkeyhandler.cpp
+    src/backend/wayland/waylandkeyhandler.h
+    src/backend/wayland/waylandgesturehandler.cpp
+    src/backend/wayland/waylandgesturehandler.h
+)
+
+# Wayland Protocol Generation
+set(WAYLAND_PROTOCOLS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/3rdparty")
+qt6_generate_wayland_protocol_client_sources(
+    dde-shortcut-manager
+    FILES ${WAYLAND_PROTOCOLS_DIR}/treeland-shortcut-manager-v2.xml
+)
+target_sources(dde-shortcut-manager PRIVATE
+    ${CMAKE_BINARY_DIR}/wayland-treeland-shortcut-manager-v2-protocol.c
+)
+
+target_link_libraries(dde-shortcut-manager PRIVATE
+    Qt6::Core
+    Qt6::DBus
+    Qt6::WaylandClient
+    Dtk6::Core
+    ${XCB_LIBRARIES}
+    ${X11_LIBRARIES}
+    ${WAYLAND_CLIENT_LIBRARIES}
+)
+
+target_include_directories(dde-shortcut-manager PRIVATE
+    src
+    ${XCB_INCLUDE_DIRS}
+    ${X11_INCLUDE_DIRS}
+    ${WAYLAND_CLIENT_INCLUDE_DIRS}
+)
+
+install(TARGETS dde-shortcut-manager DESTINATION bin)
+
+# 添加工具子目录
+add_subdirectory(tools)

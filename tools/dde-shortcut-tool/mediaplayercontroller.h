@@ -1,0 +1,34 @@
+#ifndef MEDIAPLAYERCONTROLLER_H
+#define MEDIAPLAYERCONTROLLER_H
+
+#include "basecontroller.h"
+
+class QDBusInterface;
+
+class MediaPlayerController : public BaseController 
+{
+    Q_OBJECT
+public:
+    explicit MediaPlayerController(QObject *parent = nullptr);
+    ~MediaPlayerController() override;
+    
+    // BaseController interface
+    QString name() const override { return "media"; }
+    QStringList supportedActions() const override;
+    bool execute(const QString &action) override;
+    QString actionHelp(const QString &action) const override;
+    
+private:
+    QString getActivePlayer();
+    bool callPlayerMethod(QDBusInterface &interface, const QString &method);
+    bool seekPlayer(QDBusInterface &interface, qint64 offset);
+    bool previousTrack(QDBusInterface &interface);
+    bool nextTrack(QDBusInterface &interface);
+    bool rewindPlayer(QDBusInterface &interface);
+    bool forwardPlayer(QDBusInterface &interface);
+    QString getPlaybackStatus(QDBusInterface &interface);
+    
+    QString m_prevPlayer; // 记住上次使用的播放器
+};
+
+#endif

@@ -1,0 +1,25 @@
+#pragma once
+
+#include <QObject>
+
+#include "core/shortcutconfig.h"
+
+class AbstractKeyHandler : public QObject
+{
+    Q_OBJECT
+public:
+    explicit AbstractKeyHandler(QObject *parent = nullptr) : QObject(parent) {}
+    virtual ~AbstractKeyHandler() = default;
+
+    virtual bool registerKey(const KeyConfig &config) = 0;
+    virtual bool unregisterKey(const QString &shortcutId) = 0;
+
+    // Lock key state operations (X11 only, default no-op for other backends)
+    virtual bool getCapsLockState() const { return false; }
+    virtual bool getNumLockState() const { return false; }
+    virtual void setCapsLockState(bool on) { Q_UNUSED(on); }
+    virtual void setNumLockState(bool on) { Q_UNUSED(on); }
+
+signals:
+    void keyActivated(const QString &shortcutId);
+};

@@ -1,0 +1,8 @@
+Platform: "xcb"
+Loading config from: "com.deepin.terminal.shortcut"
+DConfigManager: Acquiring manager for "org.deepin.dde.keybinding" "org.deepin.shutcut" "com.deepin.terminal.shortcut"
+Failed to acquire DConfig manager: "No such object path '/org/desktopspec/ConfigManager'"
+Attempting local fallback with file: "/home/zyz/works/work/newkeybinding/configs/org.deepin.dde.keybinding/com.deepin.terminal.shortcut.json"
+Loaded local config successfully.
+Parsed KeyConfig: "deepin-terminal" QList("<Control><Alt>T") Valid: true
+Deepin Keybinding Service started.
