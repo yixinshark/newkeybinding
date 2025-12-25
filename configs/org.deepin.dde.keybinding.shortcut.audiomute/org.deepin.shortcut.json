@@ -13,10 +13,10 @@
             "visibility": "private"
         },
         "displayName": {
-            "value": "audiomute",
+            "value": "Audio mute",
             "serial": 0,
             "flags": [],
-            "name": "audiomute",
+            "name": "displayName",
             "name[zh_CN]": "静音",
             "description": "静音快捷键",
             "permissions": "readonly",
@@ -79,12 +79,12 @@
             "visibility": "private"
         },
         "modifiable": {
-            "value": true,
+            "value": false,
             "serial": 0,
             "flags": [],
             "name": "modifiable",
             "name[zh_CN]": "能否修改快捷键",
-            "description": "能否修改快捷键",
+            "description": "不能修改快捷键",
             "permissions": "readonly",
             "visibility": "private"
         }

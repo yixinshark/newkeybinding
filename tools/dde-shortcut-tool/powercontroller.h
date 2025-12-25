@@ -95,6 +95,8 @@ private:
      */
     void systemLock();
 
+    void systemAway();
+
     QDBusInterface *m_powerInterface;
     QDBusInterface *m_sessionInterface;
     Dtk::Core::DConfig *m_powerConfig;

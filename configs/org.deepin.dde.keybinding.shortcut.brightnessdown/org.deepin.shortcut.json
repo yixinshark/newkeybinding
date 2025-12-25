@@ -13,10 +13,10 @@
             "visibility": "private"
         },
         "displayName": {
-            "value": "brightnessdown",
+            "value": "Brightness down",
             "serial": 0,
             "flags": [],
-            "name": "brightnessdown",
+            "name": "displayName",
             "name[zh_CN]": "显示器亮度减少",
             "description": "显示器亮度减少快捷键",
             "permissions": "readonly",
@@ -79,12 +79,12 @@
             "visibility": "private"
         },
         "modifiable": {
-            "value": true,
+            "value": false,
             "serial": 0,
             "flags": [],
             "name": "modifiable",
             "name[zh_CN]": "能否修改快捷键",
-            "description": "能否修改快捷键",
+            "description": "不能修改快捷键",
             "permissions": "readonly",
             "visibility": "private"
         }

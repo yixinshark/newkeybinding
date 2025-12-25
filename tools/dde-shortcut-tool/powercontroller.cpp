@@ -65,7 +65,8 @@ QStringList PowerController::supportedActions() const
 {
     return QStringList{
         "button",
-        "switch-mode"
+        "switch-mode",
+        "system-away"
     };
 }
 
@@ -77,6 +78,9 @@ bool PowerController::execute(const QString &action)
     } else if (action == "switch-mode") {
         switchPowerMode();
         return true;
+    } else if (action == "system-away") {
+        systemAway();
+        return true;
     }
     
     qWarning() << "Unknown power action:" << action;
@@ -87,7 +91,8 @@ QString PowerController::actionHelp(const QString &action) const
 {
     static const QMap<QString, QString> helpMap = {
         {"button", "Handle power button press event"},
-        {"switch-mode", "Switch power performance mode"}
+        {"switch-mode", "Switch power performance mode"},
+        {"system-away", "Lock the system"}
     };
     return helpMap.value(action);
 }
@@ -298,4 +303,12 @@ void PowerController::switchPowerMode()
     }
     
     qInfo() << "[PowerController] Power mode switched from" << currentMode << "to" << newMode;
+}
+
+void PowerController::systemAway()
+{
+    qDebug() << "Executing system RequestLock";
+    if (m_sessionInterface && m_sessionInterface->isValid()) {
+        m_sessionInterface->call("RequestLock");
+    }
 }

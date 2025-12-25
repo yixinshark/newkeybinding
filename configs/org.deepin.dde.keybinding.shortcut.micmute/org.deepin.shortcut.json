@@ -13,10 +13,10 @@
             "visibility": "private"
         },
         "displayName": {
-            "value": "micmute",
+            "value": "Mic mute",
             "serial": 0,
             "flags": [],
-            "name": "micmute",
+            "name": "displayName",
             "name[zh_CN]": "麦克风静音",
             "description": "麦克风静音快捷键",
             "permissions": "readonly",
@@ -24,7 +24,7 @@
         },
         "hotkeys": {
             "value": [
-                "Mic Mute"
+                "Microphone Mute"
             ],
             "serial": 0,
             "flags": [],
@@ -79,12 +79,12 @@
             "visibility": "private"
         },
         "modifiable": {
-            "value": true,
+            "value": false,
             "serial": 0,
             "flags": [],
             "name": "modifiable",
             "name[zh_CN]": "能否修改快捷键",
-            "description": "能否修改快捷键",
+            "description": "不能修改快捷键",
             "permissions": "readonly",
             "visibility": "private"
         }

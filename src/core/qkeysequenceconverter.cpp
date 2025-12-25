@@ -11,61 +11,103 @@
 static const QMap<QString, QString>& getQtToXkbMap() {
     static QMap<QString, QString> map;
     if (map.isEmpty()) {
-        // 多媒体键 (Standard Qt names are spaced)
-        map.insert("Volume Mute", "XF86AudioMute");
-        map.insert("Volume Down", "XF86AudioLowerVolume");
-        map.insert("Volume Up", "XF86AudioRaiseVolume");
+        // App Launches
+        map.insert("WWW", "XF86WWW");
+        map.insert("My Computer", "XF86MyComputer");
+        map.insert("Calculator", "XF86Calculator");
+        map.insert("Favorites", "XF86Favorites");
+        map.insert("Home Page", "XF86HomePage");
+        map.insert("Search", "XF86Search");
+        map.insert("Launch Mail", "XF86Mail");
+        map.insert("Launch Media", "XF86AudioMedia");
+
+        // Media Controls
         map.insert("Media Play", "XF86AudioPlay");
+        map.insert("Media Pause", "XF86AudioPause");
+        map.insert("Media Record", "XF86AudioRecord");
         map.insert("Media Stop", "XF86AudioStop");
         map.insert("Media Previous", "XF86AudioPrev");
         map.insert("Media Next", "XF86AudioNext");
-        map.insert("Media Record", "XF86AudioRecord");
-        map.insert("Media Pause", "XF86AudioPause");
-        map.insert("Toggle Media Play/Pause", "XF86AudioPlay");
-        
-        // Brightness & Func
+        map.insert("Media Rewind", "XF86AudioRewind");
+        map.insert("Media Fast Forward", "XF86AudioForward");
+        map.insert("Volume Mute", "XF86AudioMute");
+        map.insert("Volume Down", "XF86AudioLowerVolume");
+        map.insert("Volume Up", "XF86AudioRaiseVolume");
+        map.insert("Microphone Mute", "XF86AudioMicMute");
+
+        // System Launches / Tools
+        map.insert("Shop", "XF86Shop");
+        map.insert("Finance", "XF86Finance");
+        map.insert("Documents", "XF86Documents");
+        map.insert("Explorer", "XF86Explorer");
+        map.insert("Game", "XF86Game");
+        map.insert("Phone", "XF86Phone");
+        map.insert("Messenger", "XF86Messenger");
+        map.insert("WebCam", "XF86WebCam");
+        map.insert("Tools", "XF86Tools");
+        map.insert("WLAN", "XF86WLAN");
+        map.insert("RF Kill", "XF86RFKill");
+        map.insert("DOS", "XF86DOS");
+
+        // Browser/Navigation
+        map.insert("Back", "XF86Back");
+        map.insert("Forward", "XF86Forward");
+        map.insert("Reload", "XF86Reload");
+        map.insert("Open URL", "XF86OpenURL");
+        map.insert("Stop", "XF86Stop");
+        map.insert("Refresh", "XF86Refresh");
+
+        // Hardware Controls
         map.insert("Monitor Brightness Up", "XF86MonBrightnessUp");
         map.insert("Monitor Brightness Down", "XF86MonBrightnessDown");
         map.insert("Keyboard Light On/Off", "XF86KbdLightOnOff");
         map.insert("Keyboard Brightness Up", "XF86KbdBrightnessUp");
         map.insert("Keyboard Brightness Down", "XF86KbdBrightnessDown");
+        map.insert("Eject", "XF86Eject");
+        map.insert("Touchpad Toggle", "XF86TouchpadToggle");
+        map.insert("Touchpad On", "XF86TouchpadOn");
+        map.insert("Touchpad Off", "XF86TouchpadOff");
 
-        map.insert("Home Page", "XF86HomePage");
-        map.insert("Search", "XF86Search");
-        map.insert("Favorites", "XF86Favorites");
-        map.insert("Calculator", "XF86Calculator");
-        map.insert("Reference", "XF86Reference"); // "Reference"? Wait, standard might be "Launch..."
-        map.insert("Launch Mail", "XF86Mail");
-        map.insert("Launch Media", "XF86AudioMedia");
-        map.insert("Open URL", "XF86OpenURL"); 
-        
-        // Back/Forward
-        map.insert("Back", "XF86Back");
-        map.insert("Forward", "XF86Forward");
-        map.insert("Stop", "XF86Stop");
-        map.insert("Refresh", "XF86Refresh");
-        
-        // Power
+        // System State
         map.insert("Power Off", "XF86PowerOff");
         map.insert("Wake Up", "XF86WakeUp");
         map.insert("Sleep", "XF86Sleep");
         map.insert("Screensaver", "XF86ScreenSaver");
-        
+        map.insert("Away", "XF86Away");
+        map.insert("Suspend", "XF86Suspend");
+
+        // Common App Actions (Global if dedicated keys)
+        map.insert("Close", "XF86Close");
+        map.insert("Copy", "XF86Copy");
+        map.insert("Cut", "XF86Cut");
+        map.insert("Paste", "XF86Paste");
+        map.insert("Save", "XF86Save");
+        map.insert("Open", "XF86Open");
+        map.insert("New", "XF86New");
+        map.insert("Reply", "XF86Reply");
+        map.insert("Send", "XF86Send");
+        map.insert("Mail Forward", "XF86MailForward");
+
+        // Others
+        map.insert("Go", "XF86Go");
+        map.insert("Task Pane", "XF86TaskPane");
+        map.insert("Xfer", "XF86Xfer");
+        map.insert("ScrollUp", "XF86ScrollUp");
+        map.insert("ScrollDown", "XF86ScrollDown");
+
         // Standard Keys with different XKB names
-        map.insert("PgUp", "Page_Up");      // Qt: PgUp
-        map.insert("PgDown", "Page_Down");  // Qt: PgDown
-        map.insert("Del", "Delete");        // Qt: Del
+        map.insert("PgUp", "Page_Up");
+        map.insert("PgDown", "Page_Down");
+        map.insert("Del", "Delete");
         map.insert("Backspace", "BackSpace");
         map.insert("Esc", "Escape");
-        map.insert("Ins", "Insert");        // Qt: Ins
+        map.insert("Ins", "Insert");
         
         // Modifiers
-        // Super/Meta
         map.insert("Meta", "Super_L");
         map.insert("Control", "Control_L");
         map.insert("Alt", "Alt_L"); 
         map.insert("Shift", "Shift_L");
-        // Windows/Super is usually Meta in Qt
         map.insert("Super", "Super_L"); 
         
         // Lock keys
@@ -87,12 +129,12 @@ static const QMap<QString, QString>& getXkbToQtMap() {
              }
         }
         
-        // 确保特定映射
+        // 确保特定映射（偏好设置）
         map.insert("XF86AudioMute", "Volume Mute");
         map.insert("Page_Up", "PgUp");
         map.insert("Page_Down", "PgDown");
-        map.insert("Delete", "Del"); // Prefer Qt "Del"
-        map.insert("Insert", "Ins"); // Prefer Qt "Ins"
+        map.insert("Delete", "Del");
+        map.insert("Insert", "Ins");
     }
     return map;
 }
@@ -101,7 +143,6 @@ QString QKeySequenceConverter::xkbToQKeySequence(const QString &xkbString)
 {
     if (xkbString.isEmpty()) return QString();
 
-    // 这一步逻辑保持不变：解析 XKB 格式 -> 提取 Modifiers -> 转换 KeyName
     QStringList parts;
     QString remain = xkbString;
     
@@ -121,10 +162,6 @@ QString QKeySequenceConverter::xkbToQKeySequence(const QString &xkbString)
     if (map.contains(keyName)) {
         keyName = map.value(keyName);
     } else {
-        // Fallback: 如果不在我们的map中（例如普通字母 A, B, 1, 2），
-        // XKB 通常是 "a", "b", "1" (或者 "A" if shifted? XKB symbols variate)
-        // Qt 期望 "A", "B", "1"
-        // 尝试首字母大写
          if (keyName.length() > 0 && keyName[0].isLower()) {
              keyName[0] = keyName[0].toUpper();
          }
@@ -138,53 +175,39 @@ QString QKeySequenceConverter::qKeySequenceToXkb(const QString &qksString)
 {
     if (qksString.isEmpty()) return QString();
     
-    // 解析 QKeySequence 字符串: "Ctrl+Alt+Volume Mute"
-    // 注意: split("+") 可能切分 key name 中含有的 + 号 (虽然 Qt key names 极少包含 +)
-    // 但 "Ctrl++" (Ctrl + Plus) 是可能的。
-    // Qt PortableText ensures "Ctrl++" if key is Plus.
-    
-    QString result;
-    // 使用 QKeySequence::fromString 解析更安全
     QKeySequence seq = QKeySequence::fromString(qksString, QKeySequence::PortableText);
     if (!seq.isEmpty()) {
         QKeyCombination combo = seq[0];
         Qt::KeyboardModifiers mods = combo.keyboardModifiers();
         Qt::Key key = combo.key();
         
+        QString result;
         if (mods & Qt::ControlModifier) result += "<Control>";
         if (mods & Qt::ShiftModifier) result += "<Shift>";
         if (mods & Qt::AltModifier) result += "<Alt>";
         if (mods & Qt::MetaModifier) result += "<Super>";
         
-        // 转换 Key
-        // 先获取 Qt String Name
         QString qtKeyName = QKeySequence(key).toString(QKeySequence::PortableText);
         
-        // 查找映射
         const auto &map = getQtToXkbMap();
         if (map.contains(qtKeyName)) {
             result += map.value(qtKeyName);
         } else {
-            // 如果只有 1 个字符，保持原样 (A, B, 1) or convert to lower/symbol?
-            // XKB keysym for 'A' is usually 'A' or 'a' depending on level. 
-            // For shortcuts, usually implies standard keysym.
             result += qtKeyName;
         }
         return result;
     }
     
-    return qksString; // Fallback
+    return qksString;
 }
 
 QKeySequence QKeySequenceConverter::toQKeySequence(const QString &standardName)
 {
-    // 强制使用 PortableText 格式，确保与我们的标准名称匹配
     return QKeySequence::fromString(standardName, QKeySequence::PortableText);
 }
 
 QString QKeySequenceConverter::toQKeySequenceString(const QKeyCombination &combination)
 {
-    // 直接使用 Qt API
     return QKeySequence(combination).toString(QKeySequence::PortableText);
 }
 
@@ -196,12 +219,12 @@ QString QKeySequenceConverter::toQKeySequenceString(Qt::Key key, Qt::KeyboardMod
 bool QKeySequenceConverter::isMultimediaKey(Qt::Key key)
 {
     return (key >= Qt::Key_Back && key <= Qt::Key_Calculator) ||
-           (key >= Qt::Key_AudioRewind && key <= Qt::Key_MediaLast);
+           (key >= Qt::Key_AudioRewind && key <= Qt::Key_MediaLast) ||
+           (key >= Qt::Key_KeyboardLightOnOff && key <= Qt::Key_KeyboardBrightnessUp);
 }
 
 QString QKeySequenceConverter::multimediaKeyToQKeySequenceName(Qt::Key key)
 {
-    // 直接使用 Qt API
     return QKeySequence(key).toString(QKeySequence::PortableText);
 }
 
