@@ -14,6 +14,7 @@
 2.  **KeybindingCore（快捷键核心）**: 中央协调器。
 3.  **BackendAbstraction（后端抽象）**: X11 和 Wayland 的接口。
 4.  **ActionExecutor（动作执行器）**: 通过 `QProcess` 处理命令执行（dde-am 执行）。
+5.  **TranslationManager（翻译管理器）**: 处理快捷键名称的国际化加载与翻译。
 
 ### 2.1.1 跨平台按键名称处理
 
@@ -134,7 +135,10 @@ classDiagram
 
 - `appId`: 应用程序Id
 
-- `displayName`: 快捷键显示名称（同一应用下唯一，**此处需要提供翻译 **）
+- `displayName`: 快捷键显示名称字段。
+  - `value`: **快捷键的逻辑名称**（同一应用下唯一）。该值将作为翻译的逻辑Key，由快捷键服务通过 QM 文件转换为本地化名称。
+  - `name`: 字段本身的描述名称，用于配置工具展示。
+  - `description`: 字段含义的详细描述。
 
 - `hotkeys`: 按键组合列表，支持配置多个，如 `["Meta+L", "Meta+R"]`。**强烈推荐使用 Qt 标准按键名称**（如 `Meta+D`, `Volume Mute`），避免使用 XKB 格式（如 `<Super>D`, `XF86AudioMute`）。
 
@@ -392,9 +396,14 @@ triggerType:
 
 ### 3.6 快捷键displayName翻译文件
 
-提供快捷键配置文件的应用，需要处理配置文件中displayName 字段的翻译qm文件，放在/usr/share/org.deepin.dde.keybinding/translations目录下，格式为：appId/appId_xxx.qm文件，xxx为language，如zh_CN。
+提供快捷键配置文件的应用，需要处理配置文件中displayName 字段的翻译qm文件，以便快捷键服务在 `localLanguageName` 字段中返回本地化名称。
 
-实例: deepin-editor_zh_CN.qm
+1.  **QM 文件部署**: 应用应当将生成的 `.qm` 文件安装至 `/usr/share/org.deepin.dde.keybinding/translations/<appId>/`。
+    - 示例：`/usr/share/org.deepin.dde.keybinding/translations/deepin-editor/deepin-editor_zh_CN.qm`
+    - **规范**: 采用子目录归档，文件名强制要求为 `{appId}_{lang}.qm`。
+2.  **命名规范**: 目录名必须为 `appId`，文件名必须遵循 `{appId}_{lang}.qm` 格式。
+3.  **工具支持**: 快捷键服务提供了一个 CMake 扩展模块 `DdeShortcutI18n`，开发者可以通过调用 `dde_shortcut_add_translations` 函数来全自动完成从 JSON 提取逻辑键并集成到 Qt 翻译流的工作。
+4.  **翻译上下文**: 使用 `appId` 作为翻译上下文 (Context)，`displayName` 的 `value` 字段作为源文本 (Source Text)。
 
 ### 3.7 应用注册机制
 

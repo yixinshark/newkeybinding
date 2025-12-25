@@ -23,6 +23,8 @@ add_executable(dde-shortcut-manager
     src/core/qkeysequenceconverter.h
     src/core/actionexecutor.cpp
     src/core/actionexecutor.h
+    src/core/translationmanager.cpp
+    src/core/translationmanager.h
     src/core/shortcutconfig.h
     src/config/configloader.cpp
     src/config/configloader.h
@@ -69,6 +71,34 @@ target_include_directories(dde-shortcut-manager PRIVATE
 )
 
 install(TARGETS dde-shortcut-manager DESTINATION bin)
+
+# 安装 i18n 提取工具
+install(PROGRAMS tools/extract_shortcuts_i18n.py 
+        DESTINATION bin 
+        RENAME extract_shortcuts_i18n)
+
+# 安装 CMake 助手模块
+install(FILES cmake/DdeShortcutI18n.cmake 
+        DESTINATION lib/${CMAKE_LIBRARY_ARCHITECTURE}/cmake/DdeShortcutI18n
+        RENAME DdeShortcutI18nConfig.cmake)
+
+# i18n integration
+find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
+include(cmake/DdeShortcutI18n.cmake)
+
+set(I18N_LANGUAGES 
+    "zh_CN" "zh_HK" "zh_TW" "en_US" "ast" "az" "bg" "bo" "ca" "cs" "da" 
+    "de" "el" "es" "et" "eu" "fa" "fi" "fr" "gl" "he" "hi" "hr" "hu" 
+    "hy" "id" "it" "ja" "ka" "kk" "ko" "ky" "lt" "lv" "ms" "nb" "ne" 
+    "nl" "pa" "pl" "pt_BR" "pt" "ro" "ru" "sk" "sl" "sq" "sr" "sv" "th" 
+    "tr" "ug" "uk" "vi"
+)
+
+dde_shortcut_add_translations(dde-shortcut-manager
+    APP_ID "dde-shortcut-manager"
+    CONFIG_DIR "${CMAKE_CURRENT_SOURCE_DIR}/configs"
+    LANGUAGES ${I18N_LANGUAGES}
+)
 
 # 添加工具子目录
 add_subdirectory(tools)

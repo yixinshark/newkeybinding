@@ -4,15 +4,17 @@
 #include "config/configloader.h"
 #include "backend/abstractgesturehandler.h"
 #include "actionexecutor.h"
+#include "translationmanager.h"
 
 #include <QDebug>
 #include <QDBusConnection>
 
-GestureManager::GestureManager(ConfigLoader *loader, ActionExecutor *executor, QObject *parent)
+GestureManager::GestureManager(ConfigLoader *loader, ActionExecutor *executor, TranslationManager *translationManager, QObject *parent)
     : QObject(parent)
     , m_loader(loader)
     , m_gestureHandler(nullptr)
     , m_executor(executor)
+    , m_translationManager(translationManager)
 {
     qRegisterMetaType<GestureInfo>("GestureInfo");
     qRegisterMetaType<QList<GestureInfo>>("QList<GestureInfo>");
@@ -65,7 +67,8 @@ QList<GestureInfo> GestureManager::ListAllGestures()
         info.direction = config.direction;
         info.triggerType = config.triggerType;
         info.triggerValue = config.triggerValue;
-        info.localLanguageName = "";
+        info.triggerValue = config.triggerValue;
+        info.localLanguageName = m_translationManager->translate(config.appId, config.displayName);
         list.append(info);
     }
     return list;

@@ -3,6 +3,7 @@
 #include "backend/wayland/waylandkeyhandler.h"
 #include "config/configloader.h"
 #include "actionexecutor.h"
+#include "translationmanager.h"
 #include "core/shortcutconfig.h"
 
 #include <QDebug>
@@ -10,11 +11,12 @@
 #include <pthread.h>
 #include <qlogging.h>
 
-KeybindingManager::KeybindingManager(ConfigLoader *loader, ActionExecutor *executor, QObject *parent)
+KeybindingManager::KeybindingManager(ConfigLoader *loader, ActionExecutor *executor, TranslationManager *translationManager, QObject *parent)
     : QObject(parent)
     , m_loader(loader)
     , m_keyHandler(nullptr)
     , m_executor(executor)
+    , m_translationManager(translationManager)
 {
     qRegisterMetaType<ShortcutInfo>("ShortcutInfo");
     qRegisterMetaType<QList<ShortcutInfo>>("QList<ShortcutInfo>");
@@ -191,6 +193,7 @@ void KeybindingManager::ReloadConfigs()
     // - keyConfigChanged(config) -> Triggers register/update
     // - keyConfigAdded(config) -> Triggers register
     m_loader->reload();
+    m_translationManager->reload();
 }
 
 void KeybindingManager::Reset()
@@ -329,7 +332,7 @@ ShortcutInfo KeybindingManager::toShortcutInfo(const KeyConfig &config)
     info.displayName = config.displayName;
     info.category = config.category;
     info.hotkeys = config.hotkeys;
-    info.localLanguageName = ""; // TODO: local language name
+    info.localLanguageName = m_translationManager->translate(config.appId, config.displayName);
     return info;
 }
 

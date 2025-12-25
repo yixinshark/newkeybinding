@@ -11,6 +11,7 @@
 class ConfigLoader;
 class ActionExecutor;
 class AbstractKeyHandler;
+class TranslationManager;
 
 struct ShortcutInfo {
     QString id;
@@ -31,7 +32,7 @@ class KeybindingManager : public QObject, protected QDBusContext
     Q_PROPERTY(uint CapsLockState READ getCapsLockState WRITE setCapsLockState NOTIFY CapsLockStateChanged)
 
 public:
-    explicit KeybindingManager(ConfigLoader *loader, ActionExecutor *executor, QObject *parent = nullptr);
+    explicit KeybindingManager(ConfigLoader *loader, ActionExecutor *executor, TranslationManager *translationManager, QObject *parent = nullptr);
     ~KeybindingManager() override;
 
     void init();
@@ -81,7 +82,8 @@ private:
     ConfigLoader *m_loader;
     AbstractKeyHandler *m_keyHandler;
     ActionExecutor *m_executor;
-    
+    TranslationManager *m_translationManager;
+
     // id(shortcutId) -> KeyConfig
     QMap<QString, KeyConfig> m_keyConfigsMap;
 };

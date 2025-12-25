@@ -11,6 +11,7 @@
 class ConfigLoader;
 class ActionExecutor;
 class AbstractGestureHandler;
+class TranslationManager;
 
 struct GestureInfo {
     QString id;
@@ -31,7 +32,7 @@ class GestureManager : public QObject, protected QDBusContext
     Q_CLASSINFO("D-Bus Interface", "org.deepin.dde.Gesture1")
 
 public:
-    explicit GestureManager(ConfigLoader *loader, ActionExecutor *executor, QObject *parent = nullptr);
+    explicit GestureManager(ConfigLoader *loader, ActionExecutor *executor, TranslationManager *translationManager, QObject *parent = nullptr);
     ~GestureManager() override;
 
     void init();
@@ -59,6 +60,7 @@ private:
     ConfigLoader *m_loader;
     AbstractGestureHandler *m_gestureHandler;
     ActionExecutor *m_executor;
+    TranslationManager *m_translationManager;
     
     // id(gestureId) -> GestureConfig
     QMap<QString, GestureConfig> m_gestureConfigsMap;

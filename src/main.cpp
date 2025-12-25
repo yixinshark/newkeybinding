@@ -7,6 +7,7 @@
 #include "core/gesturemanager.h"
 #include "core/actionexecutor.h"
 #include "config/configloader.h"
+#include "core/translationmanager.h"
 
 int main(int argc, char *argv[])
 {
@@ -25,9 +26,11 @@ int main(int argc, char *argv[])
     }
 
     auto *executor = new ActionExecutor(&a);
+    auto *translationManager = new TranslationManager(&a);
+    translationManager->init();
 
     // Create KeybindingManager with shared components
-    auto *keyManager = new KeybindingManager(loader, executor, &a);
+    auto *keyManager = new KeybindingManager(loader, executor, translationManager, &a);
     keyManager->init();
 
     // Register DBus services
@@ -49,7 +52,7 @@ int main(int argc, char *argv[])
 
     // Create GestureManager with shared components
     if (qgetenv("XDG_SESSION_TYPE").toLower() == "wayland") {
-        auto *gestureManager = new GestureManager(loader, executor, &a);
+        auto *gestureManager = new GestureManager(loader, executor, translationManager, &a);
         gestureManager->init();
 
         // Register Gesture service
