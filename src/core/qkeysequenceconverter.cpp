@@ -34,6 +34,7 @@ static const QMap<QString, QString>& getQtToXkbMap() {
         map.insert("Volume Down", "XF86AudioLowerVolume");
         map.insert("Volume Up", "XF86AudioRaiseVolume");
         map.insert("Microphone Mute", "XF86AudioMicMute");
+        map.insert("Video", "XF86Video");
 
         // System Launches / Tools
         map.insert("Shop", "XF86Shop");

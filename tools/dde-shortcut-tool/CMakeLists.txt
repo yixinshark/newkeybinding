@@ -29,6 +29,10 @@ add_executable(dde-shortcut-tool
     mediaplayercontroller.h
     lockkeycontroller.cpp
     lockkeycontroller.h
+    launchcontroller.cpp
+    launchcontroller.h
+    networkcontroller.cpp
+    networkcontroller.h
     constant.h
 )
 

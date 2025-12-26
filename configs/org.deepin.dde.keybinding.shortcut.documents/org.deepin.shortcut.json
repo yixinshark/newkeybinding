@@ -20,7 +20,7 @@
             "name[zh_CN]": "文档",
             "permissions": "readonly",
             "visibility": "private",
-            "description": "文档快捷键"
+            "description": "打开文档（文件浏览器）快捷键"
         },
         "hotkeys": {
             "value": [
@@ -46,8 +46,8 @@
         },
         "triggerValue": {
             "value": [
-                "/usr/libexec/dde-file-manager",
-                "-R",
+                "gio",
+                "open",
                 "Documents"
             ],
             "serial": 0,

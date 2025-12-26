@@ -8,6 +8,8 @@
 #include "kbdlightcontroller.h"
 #include "mediaplayercontroller.h"
 #include "lockkeycontroller.h"
+#include "launchcontroller.h"
+#include "networkcontroller.h"
 
 int main(int argc, char *argv[])
 {
@@ -25,6 +27,8 @@ int main(int argc, char *argv[])
     parser.registerController(new KbdLightController);
     parser.registerController(new MediaPlayerController);
     parser.registerController(new LockKeyController); // NumLock，CapsLock
+    parser.registerController(new LaunchController);
+    parser.registerController(new NetworkController);
 
     // 执行命令并返回结果
     return parser.run(argc, argv);

@@ -17,7 +17,7 @@
             "serial": 0,
             "flags": [],
             "name": "displayName",
-            "name[zh_CN]": "我的电脑",
+            "name[zh_CN]": "我的电脑/文件浏览器",
             "description": "我的电脑快捷键",
             "permissions": "readonly",
             "visibility": "private"
@@ -36,7 +36,7 @@
             "visibility": "private"
         },
         "triggerType": {
-            "value": 2,
+            "value": 1,
             "serial": 0,
             "flags": [],
             "name": "triggerType",
@@ -47,7 +47,9 @@
         },
         "triggerValue": {
             "value": [
-                "dde-file-manager"
+                "gio",
+                "open",
+                "computer:///"
             ],
             "serial": 0,
             "flags": [],
