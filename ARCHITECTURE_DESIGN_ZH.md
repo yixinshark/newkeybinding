@@ -409,7 +409,7 @@ triggerType:
 
 为了方便 `dde-shortcut-manager` 发现并加载各应用的 DConfig 配置，应用在安装时需要注册自己的配置路径。
 
-1.  **注册目录**: `/usr/share/dde-keybinding/`
+1.  **注册目录**: `/usr/share/deepin/org.deepin.dde.keybinding/`
 2.  **文件格式**: INI 格式文件，文件名建议为 `appId.ini`（如 `deepin-terminal.ini`）。
 3.  **文件内容**:
     由于一个应用可能包含多个快捷键配置（对应多个 DConfig subPath），支持配置多个路径，使用分号分隔。
@@ -423,10 +423,10 @@ triggerType:
 为了确保应用安装后快捷键服务能立即感知并加载新配置，采用以下机制：
 
 1.  **DBus 接口**: 在 `org.deepin.dde.Keybinding1` 接口中新增 `ReloadConfigs()` 方法，用于触发重新扫描和加载配置。
-2.  **Debian Triggers**: 项目将包含 `debian/triggers` 文件，监听 `/usr/share/dde-shortcut-manager` 目录。
+2.  **Debian Triggers**: 项目将包含 `debian/triggers` 文件，监听 `/usr/share/deepin/org.deepin.dde.keybinding` 目录。
     ```text
     # debian/triggers
-    interest /usr/share/dde-shortcut-manager
+    interest /usr/share/deepin/org.deepin.dde.keybinding
     ```
 3.  **触发动作**: 当有应用在该目录下安装或删除文件时，`activates-noawait` 触发器会运行 `postinst` 脚本（或专门的 trigger 脚本），该脚本执行以下命令通知服务重载：
     ```bash

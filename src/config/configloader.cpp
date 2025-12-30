@@ -11,7 +11,7 @@
 
 const QString APP_ID = "org.deepin.dde.keybinding";
 const QString CONFIG_NAME = "org.deepin.shortcut";
-const QString CONFIG_SUBPATH_DIR = "/usr/share/dde-keybinding/";
+const QString CONFIG_SUBPATH_DIR = "/usr/share/deepin/org.deepin.dde.keybinding/";
 
 DCORE_USE_NAMESPACE
 
@@ -27,7 +27,7 @@ void ConfigLoader::scanForConfigs()
 
     // Process Found SubPaths
     for (const QString &subPath : foundSubPaths) {
-        if (!m_configs.contains(subPath)) {
+        if (!m_subPathToId.contains(subPath)) {
             loadConfig(subPath);
         } else {
             // has conflict
@@ -42,7 +42,7 @@ void ConfigLoader::reload()
     QSet<QString> currentSubPaths = discoverSubPaths();
     
     // Compare with existing configs (Remove Stale)
-    QList<QString> existingSubPaths = m_configs.keys();
+    QList<QString> existingSubPaths = m_subPathToId.keys();
     for (const QString &subPath : existingSubPaths) {
         if (!currentSubPaths.contains(subPath)) {
             // Removed
@@ -53,14 +53,16 @@ void ConfigLoader::reload()
             }
             
             // Delete config
-            DConfig *config = m_configs.take(subPath);
-            if (config) config->deleteLater();
+            if (m_configs.contains(subPath)) {
+                DConfig *config = m_configs.take(subPath);
+                if (config) config->deleteLater();
+            }
         }
     }
     
     // Add New
     for (const QString &subPath : currentSubPaths) {
-        if (!m_configs.contains(subPath)) {
+        if (!m_subPathToId.contains(subPath)) {
             qInfo() << "Config added:" << subPath;
             loadConfig(subPath, true);
         }
@@ -81,7 +83,7 @@ void ConfigLoader::updateValue(const QString &id, const QString &key, const QVar
     if (m_configs.contains(id)) {
         m_configs[id]->setValue(key, value);
     } else {
-        qWarning() << "ConfigLoader: Update value failed, config not found:" << id << key << value;
+        qWarning() << "ConfigLoader: Update value failed, config not found or can not be changed:" << id << key << value;
     }
 }
 
@@ -143,6 +145,11 @@ void ConfigLoader::loadConfig(const QString &subPath, bool newOne)
         return;
     }
 
+    if (isGesture && qgetenv("XDG_SESSION_TYPE").toLower() != "wayland") {
+        qWarning() << "Skipping" << subPath << "(not wayland session)";
+        return;
+    }
+
     DConfig *config = DConfig::create(APP_ID, CONFIG_NAME, "/"+subPath, this);
     if (!config->isValid()) {
         qWarning() << "Failed to create DConfig for" << subPath;
@@ -150,6 +157,7 @@ void ConfigLoader::loadConfig(const QString &subPath, bool newOne)
         return;
     }
 
+    bool configCanNotChanged = false;
     if (isKey) {
         KeyConfig keyConfig = parseKeyConfig(config);
         if (!keyConfig.isValid()) {
@@ -158,12 +166,8 @@ void ConfigLoader::loadConfig(const QString &subPath, bool newOne)
             return;
         }
 
+        configCanNotChanged = keyConfig.category == Category::System && !keyConfig.modifiable;
         qDebug() << "Parsed KeyConfig:" << keyConfig.appId << keyConfig.hotkeys << subPath;
-        connect(config, &DConfig::valueChanged, this, [this, subPath](const QString &key) {
-            KeyConfig updatedConfig = parseKeyConfig(m_configs.value(subPath));
-            emit keyConfigChanged(updatedConfig);
-        });
-
         m_subPathToId.insert(subPath, keyConfig.getId());
 
         if (newOne) {
@@ -179,12 +183,8 @@ void ConfigLoader::loadConfig(const QString &subPath, bool newOne)
             return;
         }
 
+        configCanNotChanged = gestureConfig.category == Category::System && !gestureConfig.modifiable;
         qDebug() << "Parsed GestureConfig:" << gestureConfig.appId << subPath;
-        connect(config, &DConfig::valueChanged, this, [this, subPath](const QString &key) {
-            GestureConfig updatedConfig = parseGestureConfig(m_configs.value(subPath));
-            emit gestureConfigChanged(updatedConfig);
-        });
-
         m_subPathToId.insert(subPath, gestureConfig.getId());
 
         if (newOne) {
@@ -194,7 +194,27 @@ void ConfigLoader::loadConfig(const QString &subPath, bool newOne)
         }
     }
 
-    m_configs.insert(subPath, config);
+    if (configCanNotChanged) {
+        config->deleteLater();
+    } else {
+        connect(config, &DConfig::valueChanged, this, [this, subPath, isKey, config](const QString &key) {
+            if (!config->isValid() || !m_configs.contains(subPath)) {
+                qWarning() << "DConfig invalid or not found:" << subPath;
+                return;
+            }
+            
+            qDebug() << "DConfig value changed:" << subPath << key;
+            if (isKey) {
+                KeyConfig updatedConfig = parseKeyConfig(config);
+                emit keyConfigChanged(updatedConfig);
+            } else {
+                GestureConfig updatedConfig = parseGestureConfig(config);
+                emit gestureConfigChanged(updatedConfig);
+            }
+        });
+
+        m_configs.insert(subPath, config);
+    }
 }
 
 KeyConfig ConfigLoader::parseKeyConfig(DConfig *config)

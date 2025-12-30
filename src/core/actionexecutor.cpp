@@ -37,11 +37,11 @@ void ActionExecutor::runCommand(const QStringList &cmd)
     }
     
     qDebug() << "Running command via dde-am:" << argsList;
-    QProcess::startDetached("dde-am", argsList);
+    QProcess::startDetached("/usr/bin/dde-am", argsList);
 }
 
 void ActionExecutor::runApp(const QString &appId)
 {
     qDebug() << "Launching app via dde-am:" << appId;
-    QProcess::startDetached("dde-am", {appId});
+    QProcess::startDetached("/usr/bin/dde-am", {appId});
 }

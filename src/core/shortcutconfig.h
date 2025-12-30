@@ -9,10 +9,16 @@ enum class TriggerType {
     Action
 };
 
+enum Category {
+    System = 1,
+    App,
+    Custom
+};
+
 // 基础配置信息
 struct BaseConfig {
     QString appId;          // 应用程序 ID
-    QString subPath;        // DConfig subPath (e.g. appId.shortcut.default)
+    QString subPath;        // DConfig subPath (e.g. [appId].shortcut.xxx)
     QString displayName;    // 本地化名称
     int category;           // 1: System, 2: App, 3: Custom
     bool enabled;

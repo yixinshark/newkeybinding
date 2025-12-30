@@ -6,8 +6,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Core DBus WaylandClient)
-find_package(Dtk6 REQUIRED COMPONENTS Core)
+find_package(Dtk6 REQUIRED COMPONENTS Core DConfig)
 find_package(PkgConfig REQUIRED)
+find_package(TreelandProtocols REQUIRED)
 
 pkg_check_modules(XCB REQUIRED xcb xcb-keysyms xcb-record xcb-xtest)
 pkg_check_modules(X11 REQUIRED x11)
@@ -28,8 +29,6 @@ add_executable(dde-shortcut-manager
     src/core/shortcutconfig.h
     src/config/configloader.cpp
     src/config/configloader.h
-    src/config/dconfigmanager.cpp
-    src/config/dconfigmanager.h
     src/backend/abstractkeyhandler.h
     src/backend/abstractgesturehandler.h
     src/backend/x11/x11keyhandler.cpp
@@ -44,10 +43,9 @@ add_executable(dde-shortcut-manager
 )
 
 # Wayland Protocol Generation
-set(WAYLAND_PROTOCOLS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/3rdparty")
 qt6_generate_wayland_protocol_client_sources(
     dde-shortcut-manager
-    FILES ${WAYLAND_PROTOCOLS_DIR}/treeland-shortcut-manager-v2.xml
+    FILES ${TREELAND_PROTOCOLS_DATA_DIR}/treeland-shortcut-manager-v2.xml
 )
 target_sources(dde-shortcut-manager PRIVATE
     ${CMAKE_BINARY_DIR}/wayland-treeland-shortcut-manager-v2-protocol.c
@@ -99,6 +97,22 @@ dde_shortcut_add_translations(dde-shortcut-manager
     CONFIG_DIR "${CMAKE_CURRENT_SOURCE_DIR}/configs"
     LANGUAGES ${I18N_LANGUAGES}
 )
+
+# 获取所有子目录
+file(GLOB CONFIG_SUBDIRS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/configs" "configs/org.deepin.dde.keybinding.shortcut.*")
+
+# 为每个子目录安装其 JSON 配置文件
+foreach(SUBDIR ${CONFIG_SUBDIRS})
+    dtk_add_config_meta_files(
+        APPID "org.deepin.dde.keybinding"
+        BASE "${SUBDIR}"
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/configs/${SUBDIR}/org.deepin.shortcut.json"
+    )
+endforeach()
+
+# 安装主配置 ini 文件
+install(FILES configs/org.deepin.dde.keybinding.ini 
+        DESTINATION share/deepin/org.deepin.dde.keybinding)
 
 # 添加工具子目录
 add_subdirectory(tools)
