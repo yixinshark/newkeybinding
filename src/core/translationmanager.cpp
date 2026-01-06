@@ -75,5 +75,5 @@ QString TranslationManager::getTranslationPath() const
     if (!envPath.isEmpty()) {
         return envPath;
     }
-    return "/usr/share/org.deepin.dde.keybinding/translations";
+    return "/usr/share/deepin/org.deepin.dde.keybinding/translations";
 }

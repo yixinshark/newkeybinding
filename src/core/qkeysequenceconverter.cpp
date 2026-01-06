@@ -20,6 +20,7 @@ static const QMap<QString, QString>& getQtToXkbMap() {
         map.insert("Search", "XF86Search");
         map.insert("Launch Mail", "XF86Mail");
         map.insert("Launch Media", "XF86AudioMedia");
+        map.insert("Calendar", "XF86Calendar");
 
         // Media Controls
         map.insert("Media Play", "XF86AudioPlay");
@@ -35,18 +36,20 @@ static const QMap<QString, QString>& getQtToXkbMap() {
         map.insert("Volume Up", "XF86AudioRaiseVolume");
         map.insert("Microphone Mute", "XF86AudioMicMute");
         map.insert("Video", "XF86Video");
+        map.insert("Music", "XF86Music");
+        map.insert("Pictures", "XF86Pictures");
 
         // System Launches / Tools
         map.insert("Shop", "XF86Shop");
         map.insert("Finance", "XF86Finance");
         map.insert("Documents", "XF86Documents");
-        map.insert("Explorer", "XF86Explorer");
+        map.insert("Browser", "XF86Explorer");
         map.insert("Game", "XF86Game");
         map.insert("Phone", "XF86Phone");
         map.insert("Messenger", "XF86Messenger");
         map.insert("WebCam", "XF86WebCam");
         map.insert("Tools", "XF86Tools");
-        map.insert("WLAN", "XF86WLAN");
+        map.insert("Wireless", "XF86WLAN");
         map.insert("RF Kill", "XF86RFKill");
         map.insert("DOS", "XF86DOS");
 

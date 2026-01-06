@@ -150,7 +150,7 @@ void ConfigLoader::loadConfig(const QString &subPath, bool newOne)
         return;
     }
 
-    DConfig *config = DConfig::create(APP_ID, CONFIG_NAME, "/"+subPath, this);
+    DConfig *config = DConfig::create(APP_ID, CONFIG_NAME, "/" + subPath, this);
     if (!config->isValid()) {
         qWarning() << "Failed to create DConfig for" << subPath;
         delete config;

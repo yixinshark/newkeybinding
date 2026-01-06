@@ -1,14 +1,14 @@
-#include <QDebug>
 #include "x11keyhandler.h"
 #include "core/qkeysequenceconverter.h"
 
 //#include <X11/Xlib.h> // For XStringToKeysym
-#include <QRegularExpression>
 #include <xcb/xtest.h>
 
 // Need to define XK_MISCELLANY before including keysymdef.h to get Caps_Lock, Num_Lock etc.
 #define XK_MISCELLANY
 #include <X11/keysymdef.h>
+
+#include <QDebug>
 
 X11KeyHandler::X11KeyHandler(QObject *parent)
     : AbstractKeyHandler(parent)
@@ -161,7 +161,10 @@ bool X11KeyHandler::parseHotkey(const QString &hotkey, xcb_keycode_t &keycode, u
 
     // Remaining string is the key
     unsigned long keysym = x11StringToKeysym(keyStr.toUtf8().constData());
-    if (keysym == 0) return false; // NoSymbol is 0
+    if (keysym == 0) {
+        qWarning() << "Failed to parse key:" << keyStr;
+        return false; // NoSymbol is 0
+    }
 
     xcb_keycode_t *keycodes = xcb_key_symbols_get_keycode(m_keySymbols, keysym);
     if (keycodes && keycodes[0] != XCB_NO_SYMBOL) {
@@ -170,6 +173,7 @@ bool X11KeyHandler::parseHotkey(const QString &hotkey, xcb_keycode_t &keycode, u
         return true;
     }
     
+    qWarning() << "Failed to get keycode for key:" << keyStr;
     if (keycodes) free(keycodes);
     return false;
 }

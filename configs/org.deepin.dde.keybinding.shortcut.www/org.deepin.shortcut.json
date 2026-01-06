@@ -13,7 +13,7 @@
             "visibility": "private"
         },
         "displayName": {
-            "value": "www",
+            "value": "Browser",
             "serial": 0,
             "flags": [],
             "name": "displayName",
@@ -24,7 +24,7 @@
         },
         "hotkeys": {
             "value": [
-                "WWW"
+                "WWW","Browser"
             ],
             "serial": 0,
             "flags": [],
