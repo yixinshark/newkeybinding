@@ -1,7 +1,6 @@
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDebug>
-#include <qt6/QtCore/qtenvironmentvariables.h>
 
 #include "core/keybindingmanager.h"
 #include "core/gesturemanager.h"
@@ -22,6 +21,7 @@ int main(int argc, char *argv[])
     // Check for --list parameter
     if (a.arguments().contains("--list")) {
         loader->dumpConfigs();
+        delete loader;
         return 0;
     }
 

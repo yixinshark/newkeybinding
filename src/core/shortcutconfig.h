@@ -35,7 +35,7 @@ struct KeyConfig : public BaseConfig
 {
     QStringList hotkeys;    // 按键组合列表
 
-    bool isValid() const { return !appId.isEmpty() && !displayName.isEmpty() && !hotkeys.isEmpty(); }
+    bool isValid() const { return enabled && !appId.isEmpty() && !displayName.isEmpty() && !hotkeys.isEmpty(); }
 };
 
 enum class GestureType {
@@ -50,5 +50,5 @@ struct GestureConfig : public BaseConfig
     int fingerCount;
     int direction;          // 0: None, 1: Down, 2: Left, 3: Up, 4: Right
 
-    bool isValid() const { return !appId.isEmpty() && !displayName.isEmpty() && gestureType > 0 && fingerCount > 0; }
+    bool isValid() const { return enabled && !appId.isEmpty() && !displayName.isEmpty() && gestureType > 0 && fingerCount > 0; }
 };

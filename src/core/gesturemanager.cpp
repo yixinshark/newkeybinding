@@ -183,7 +183,7 @@ bool GestureManager::registerGesture(const GestureConfig &config)
         return false;
     }
 
-    if (!config.enabled || !config.isValid()) {
+    if (!config.isValid()) {
         qWarning() << "GestureManager: Gesture is disabled or invalid, skipping registration:"
                    << "Enabled:" << config.enabled
                    << "AppId:" << config.appId

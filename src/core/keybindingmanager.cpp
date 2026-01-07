@@ -261,7 +261,7 @@ void KeybindingManager::onKeyActivated(const QString &shortcutId)
 
 bool KeybindingManager::registerShortcut(const KeyConfig &config)
 {
-    if (!config.enabled || !config.isValid()) {
+    if (!config.isValid()) {
         qWarning() << "Shortcut is disabled or invalid, skipping registration:"
                     << "Enabled:" << config.enabled
                     << "AppId:" << config.appId

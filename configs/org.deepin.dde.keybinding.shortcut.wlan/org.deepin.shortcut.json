@@ -69,7 +69,7 @@
             "description": "系统快捷键"
         },
         "enabled": {
-            "value": true,
+            "value": false,
             "serial": 0,
             "flags": [],
             "name": "enabled",
