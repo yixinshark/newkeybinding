@@ -66,8 +66,8 @@ bool KeyStateManager::initialize()
                     wl_registry_bind(registry, name, &org_kde_kwin_keystate_interface,
                                     qMin(version, 5u)));
                 if (self->m_keystate) {
-                    // 1. 添加事件监听器
-                    // 返回值: 0 = 成功, -1 = 失败
+                    // 1. Add event listener
+                    // Return value: 0 = success, -1 = failure
                     int ret = org_kde_kwin_keystate_add_listener(self->m_keystate, &keystate_listener, self);
                     if (ret != 0) {
                         qWarning() << "KeyStateManager: Failed to add listener, ret:" << ret;
@@ -76,10 +76,10 @@ bool KeyStateManager::initialize()
                         return;
                     }
                     
-                    // 2. 请求获取当前所有按键状态（只在初始化时调用一次）
-                    // compositor 会通过多个 stateChanged 事件返回所有按键的状态
-                    // 之后按键状态变化时，compositor 会自动发送 stateChanged 事件
-                    // 不需要再次调用 fetchStates()
+                    // 2. Request current state of all keys (called only once during initialization)
+                    // Compositor will return all key states through multiple stateChanged events
+                    // After that, compositor will automatically send stateChanged events when key state changes
+                    // No need to call fetchStates() again
                     org_kde_kwin_keystate_fetchStates(self->m_keystate);
                     qDebug() << "KeyStateManager: Successfully bound to keystate interface, fetching initial states";
                 }
@@ -88,7 +88,7 @@ bool KeyStateManager::initialize()
         [](void *, struct wl_registry *, uint32_t) {}
     };
 
-    // 添加 registry 监听器
+    // Add registry listener
     int ret = wl_registry_add_listener(registry, &registry_listener, this);
     if (ret != 0) {
         qWarning() << "KeyStateManager: Failed to add registry listener, ret:" << ret;
@@ -114,8 +114,8 @@ void KeyStateManager::handleStateChanged(void *data, struct org_kde_kwin_keystat
     // Key enum: 0=capslock, 1=numlock, 2=scrolllock, ...
     // State enum: 0=unlocked, 1=latched, 2=locked, 3=pressed
     
-    // 注意：compositor 会发送所有按键的状态（全量）
-    // 每次 fetchStates() 或按键变化时，都会收到多个 stateChanged 事件
+    // Note: compositor sends state of all keys (full state)
+    // Each time fetchStates() is called or key state changes, multiple stateChanged events will be received
     qDebug() << "KeyStateManager: stateChanged - key:" << key << "state:" << state;
     
     bool locked = (state == 2); // ORG_KDE_KWIN_KEYSTATE_STATE_LOCKED
@@ -134,11 +134,11 @@ void KeyStateManager::handleStateChanged(void *data, struct org_kde_kwin_keystat
         }
         break;
     default:
-        // 忽略其他按键（ScrollLock, Alt, Control 等）
+        // Ignore other keys (ScrollLock, Alt, Control, etc.)
         break;
     }
     
-    // 首次收到状态时，标记为 ready 并发出信号
+    // When state is first received, mark as ready and emit signal
     if (!self->m_ready) {
         self->m_ready = true;
         qDebug() << "KeyStateManager: Ready - CapsLock:" << self->m_capsLockState 

@@ -10,8 +10,8 @@
 
 int main(int argc, char *argv[])
 {
-    // 使用 QGuiApplication 而不是 QCoreApplication
-    // 因为 Wayland 后端需要访问 QNativeInterface::QWaylandApplication
+    // Use QGuiApplication instead of QCoreApplication
+    // because Wayland backend needs access to QNativeInterface::QWaylandApplication
     QGuiApplication a(argc, argv);
     a.setOrganizationName("deepin");
     a.setApplicationName("dde-shortcut-manager");

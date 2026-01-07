@@ -27,13 +27,13 @@ public:
 signals:
     void capsLockStateChanged(bool locked);
     void numLockStateChanged(bool locked);
-    void ready(); // 当首次收到状态后发出（只发出一次）
+    void ready(); // Emitted when state is first received (only once)
 
 private:
     struct org_kde_kwin_keystate *m_keystate = nullptr;
     bool m_capsLockState = false;
     bool m_numLockState = false;
-    bool m_ready = false; // 标记是否已收到过状态
+    bool m_ready = false; // Flag indicating whether state has been received
 };
 
 class WaylandKeyHandler : public AbstractKeyHandler

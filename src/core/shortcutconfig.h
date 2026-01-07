@@ -15,12 +15,12 @@ enum Category {
     Custom
 };
 
-// 基础配置信息
+// Base configuration information
 struct BaseConfig
 {
-    QString appId;          // 应用程序 ID
+    QString appId;          // Application ID
     QString subPath;        // DConfig subPath (e.g. [appId].shortcut.xxx)
-    QString displayName;    // 本地化名称
+    QString displayName;    // Localized name
     int category;           // 1: System, 2: App, 3: Custom
     bool enabled;
     bool modifiable;
@@ -30,10 +30,10 @@ struct BaseConfig
     QString getId() const { return subPath; }
 };
 
-// 键盘快捷键配置
+// Keyboard shortcut configuration
 struct KeyConfig : public BaseConfig
 {
-    QStringList hotkeys;    // 按键组合列表
+    QStringList hotkeys;    // List of key combinations
 
     bool isValid() const { return enabled && !appId.isEmpty() && !displayName.isEmpty() && !hotkeys.isEmpty(); }
 };
@@ -43,7 +43,7 @@ enum class GestureType {
     Hold
 };
 
-// 手势快捷键配置
+// Gesture shortcut configuration
 struct GestureConfig : public BaseConfig
 {
     int gestureType;        // 1: Swipe, 2: Hold
