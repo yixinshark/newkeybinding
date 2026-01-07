@@ -1,12 +1,164 @@
 #include "waylandkeyhandler.h"
 #include "core/shortcutconfig.h"
-#include <QDebug>
 
+#include <QDebug>
+#include <QGuiApplication>
+#include <QtWaylandClient/QWaylandClientExtension>
+#include <wayland-client.h>
+
+extern "C" {
+#include "wayland-kde-keystate-client-protocol.h"
+}
+
+// KeyStateManager implementation
+static const struct org_kde_kwin_keystate_listener keystate_listener = {
+    KeyStateManager::handleStateChanged
+};
+
+KeyStateManager::KeyStateManager(QObject *parent)
+    : QObject(parent)
+{
+}
+
+KeyStateManager::~KeyStateManager()
+{
+    if (m_keystate) {
+        org_kde_kwin_keystate_destroy(m_keystate);
+        m_keystate = nullptr;
+    }
+}
+
+bool KeyStateManager::initialize()
+{
+    // Get Wayland display from Qt
+    auto *app = qGuiApp;
+    if (!app) {
+        qWarning() << "KeyStateManager: No QGuiApplication instance";
+        return false;
+    }
+
+    // In Qt 6, we need to use native interface differently
+    auto *nativeInterface = app->nativeInterface<QNativeInterface::QWaylandApplication>();
+    if (!nativeInterface) {
+        qWarning() << "KeyStateManager: Not running on Wayland";
+        return false;
+    }
+
+    struct wl_display *display = nativeInterface->display();
+    if (!display) {
+        qWarning() << "KeyStateManager: Failed to get Wayland display";
+        return false;
+    }
+
+    struct wl_registry *registry = wl_display_get_registry(display);
+    if (!registry) {
+        qWarning() << "KeyStateManager: Failed to get Wayland registry";
+        return false;
+    }
+
+    // Registry listener to bind keystate interface
+    static const struct wl_registry_listener registry_listener = {
+        [](void *data, struct wl_registry *registry, uint32_t name,
+           const char *interface, uint32_t version) {
+            KeyStateManager *self = static_cast<KeyStateManager *>(data);
+            if (strcmp(interface, org_kde_kwin_keystate_interface.name) == 0) {
+                self->m_keystate = static_cast<struct org_kde_kwin_keystate *>(
+                    wl_registry_bind(registry, name, &org_kde_kwin_keystate_interface,
+                                    qMin(version, 5u)));
+                if (self->m_keystate) {
+                    // 1. 添加事件监听器
+                    // 返回值: 0 = 成功, -1 = 失败
+                    int ret = org_kde_kwin_keystate_add_listener(self->m_keystate, &keystate_listener, self);
+                    if (ret != 0) {
+                        qWarning() << "KeyStateManager: Failed to add listener, ret:" << ret;
+                        org_kde_kwin_keystate_destroy(self->m_keystate);
+                        self->m_keystate = nullptr;
+                        return;
+                    }
+                    
+                    // 2. 请求获取当前所有按键状态（只在初始化时调用一次）
+                    // compositor 会通过多个 stateChanged 事件返回所有按键的状态
+                    // 之后按键状态变化时，compositor 会自动发送 stateChanged 事件
+                    // 不需要再次调用 fetchStates()
+                    org_kde_kwin_keystate_fetchStates(self->m_keystate);
+                    qDebug() << "KeyStateManager: Successfully bound to keystate interface, fetching initial states";
+                }
+            }
+        },
+        [](void *, struct wl_registry *, uint32_t) {}
+    };
+
+    // 添加 registry 监听器
+    int ret = wl_registry_add_listener(registry, &registry_listener, this);
+    if (ret != 0) {
+        qWarning() << "KeyStateManager: Failed to add registry listener, ret:" << ret;
+        wl_registry_destroy(registry);
+        return false;
+    }
+    
+    wl_display_roundtrip(display);
+    wl_registry_destroy(registry);
+
+    if (!m_keystate) {
+        qWarning() << "KeyStateManager: org_kde_kwin_keystate interface not available";
+    }
+
+    return m_keystate != nullptr;
+}
+
+void KeyStateManager::handleStateChanged(void *data, struct org_kde_kwin_keystate *,
+                                         uint32_t key, uint32_t state)
+{
+    KeyStateManager *self = static_cast<KeyStateManager *>(data);
+    
+    // Key enum: 0=capslock, 1=numlock, 2=scrolllock, ...
+    // State enum: 0=unlocked, 1=latched, 2=locked, 3=pressed
+    
+    // 注意：compositor 会发送所有按键的状态（全量）
+    // 每次 fetchStates() 或按键变化时，都会收到多个 stateChanged 事件
+    qDebug() << "KeyStateManager: stateChanged - key:" << key << "state:" << state;
+    
+    bool locked = (state == 2); // ORG_KDE_KWIN_KEYSTATE_STATE_LOCKED
+    
+    switch (key) {
+    case 0: // ORG_KDE_KWIN_KEYSTATE_KEY_CAPSLOCK
+        if (self->m_capsLockState != locked) {
+            self->m_capsLockState = locked;
+            emit self->capsLockStateChanged(locked);
+        }
+        break;
+    case 1: // ORG_KDE_KWIN_KEYSTATE_KEY_NUMLOCK
+        if (self->m_numLockState != locked) {
+            self->m_numLockState = locked;
+            emit self->numLockStateChanged(locked);
+        }
+        break;
+    default:
+        // 忽略其他按键（ScrollLock, Alt, Control 等）
+        break;
+    }
+    
+    // 首次收到状态时，标记为 ready 并发出信号
+    if (!self->m_ready) {
+        self->m_ready = true;
+        qDebug() << "KeyStateManager: Ready - CapsLock:" << self->m_capsLockState 
+                 << "NumLock:" << self->m_numLockState;
+        emit self->ready();
+    }
+}
+
+// WaylandKeyHandler implementation
 WaylandKeyHandler::WaylandKeyHandler(TreelandWrapper *wrapper, QObject *parent)
     : AbstractKeyHandler(parent)
     , m_wrapper(wrapper)
+    , m_keyStateManager(new KeyStateManager(this))
 {
     connect(m_wrapper, &TreelandWrapper::activated, this, &WaylandKeyHandler::onActivated);
+    
+    // Initialize KeyStateManager
+    if (!m_keyStateManager->initialize()) {
+        qWarning() << "WaylandKeyHandler: Failed to initialize KeyStateManager";
+    }
 }
 
 WaylandKeyHandler::~WaylandKeyHandler()
@@ -90,4 +242,20 @@ void WaylandKeyHandler::onActivated(const QString &name)
         
         emit keyActivated(id);
     }
+}
+
+bool WaylandKeyHandler::getCapsLockState() const
+{
+    if (m_keyStateManager) {
+        return m_keyStateManager->getCapsLockState();
+    }
+    return false;
+}
+
+bool WaylandKeyHandler::getNumLockState() const
+{
+    if (m_keyStateManager) {
+        return m_keyStateManager->getNumLockState();
+    }
+    return false;
 }

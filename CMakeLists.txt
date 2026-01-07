@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core DBus WaylandClient)
+find_package(Qt6 REQUIRED COMPONENTS Core DBus Gui WaylandClient)
 find_package(Dtk6 REQUIRED COMPONENTS Core DConfig)
 find_package(PkgConfig REQUIRED)
 find_package(TreelandProtocols REQUIRED)
@@ -45,15 +45,20 @@ add_executable(dde-shortcut-manager
 # Wayland Protocol Generation
 qt6_generate_wayland_protocol_client_sources(
     dde-shortcut-manager
-    FILES ${TREELAND_PROTOCOLS_DATA_DIR}/treeland-shortcut-manager-v2.xml
+    FILES 
+        ${TREELAND_PROTOCOLS_DATA_DIR}/treeland-shortcut-manager-v2.xml
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/3rdparty/kde-keystate.xml
 )
+
 target_sources(dde-shortcut-manager PRIVATE
     ${CMAKE_BINARY_DIR}/wayland-treeland-shortcut-manager-v2-protocol.c
+    ${CMAKE_BINARY_DIR}/wayland-kde-keystate-protocol.c
 )
 
 target_link_libraries(dde-shortcut-manager PRIVATE
     Qt6::Core
     Qt6::DBus
+    Qt6::Gui
     Qt6::WaylandClient
     Dtk6::Core
     ${XCB_LIBRARIES}

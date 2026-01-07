@@ -1,4 +1,4 @@
-#include <QCoreApplication>
+#include <QGuiApplication>
 #include <QDBusConnection>
 #include <QDebug>
 
@@ -10,7 +10,9 @@
 
 int main(int argc, char *argv[])
 {
-    QCoreApplication a(argc, argv);
+    // 使用 QGuiApplication 而不是 QCoreApplication
+    // 因为 Wayland 后端需要访问 QNativeInterface::QWaylandApplication
+    QGuiApplication a(argc, argv);
     a.setOrganizationName("deepin");
     a.setApplicationName("dde-shortcut-manager");
 
