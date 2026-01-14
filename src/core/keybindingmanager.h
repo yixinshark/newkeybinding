@@ -28,8 +28,8 @@ class KeybindingManager : public QObject, protected QDBusContext
     Q_CLASSINFO("D-Bus Interface", "org.deepin.dde.Keybinding1")
     
     // Lock key state properties (0=off, 1=on)
-    Q_PROPERTY(uint NumLockState READ getNumLockState WRITE setNumLockState NOTIFY NumLockStateChanged)
-    Q_PROPERTY(uint CapsLockState READ getCapsLockState WRITE setCapsLockState NOTIFY CapsLockStateChanged)
+    Q_PROPERTY(uint NumLockState READ GetNumLockState WRITE SetNumLockState NOTIFY NumLockStateChanged)
+    Q_PROPERTY(uint CapsLockState READ GetCapsLockState WRITE SetCapsLockState NOTIFY CapsLockStateChanged)
 
 public:
     explicit KeybindingManager(ConfigLoader *loader, ActionExecutor *executor, TranslationManager *translationManager, QObject *parent = nullptr);
@@ -53,10 +53,10 @@ public slots:
     Q_SCRIPTABLE void Reset();
     
     // Lock key state methods (0=off, 1=on)
-    Q_SCRIPTABLE uint getNumLockState() const;
-    Q_SCRIPTABLE uint getCapsLockState() const;
-    Q_SCRIPTABLE void setNumLockState(uint state);
-    Q_SCRIPTABLE void setCapsLockState(uint state);
+    Q_SCRIPTABLE uint GetNumLockState() const;
+    Q_SCRIPTABLE uint GetCapsLockState() const;
+    Q_SCRIPTABLE void SetNumLockState(uint state);
+    Q_SCRIPTABLE void SetCapsLockState(uint state);
 
 signals:
     // DBus Signals
@@ -72,6 +72,7 @@ private slots:
     void onKeyConfigChanged(const KeyConfig &config);
     void onConfigRemoved(const QString &id);
     void onKeyActivated(const QString &shortcutId);
+    void registerAllShortcuts();
     ShortcutInfo toShortcutInfo(const KeyConfig &config);
 
 private:

@@ -14,6 +14,10 @@ public:
     virtual bool registerKey(const KeyConfig &config) = 0;
     virtual bool unregisterKey(const QString &shortcutId) = 0;
 
+    // Commit pending changes (Wayland only, no-op for X11)
+    // Returns true if commit succeeded or no-op, false if commit failed
+    virtual bool commit() { return true; }
+
     // Lock key state operations (X11 only, default no-op for other backends)
     virtual bool getCapsLockState() const { return false; }
     virtual bool getNumLockState() const { return false; }

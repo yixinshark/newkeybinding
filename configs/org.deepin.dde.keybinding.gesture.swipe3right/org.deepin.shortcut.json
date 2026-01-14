@@ -43,7 +43,7 @@
             "visibility": "private"
         },
         "direction": {
-            "value": 3,
+            "value": 4,
             "serial": 0,
             "flags": [],
             "name": "direction",

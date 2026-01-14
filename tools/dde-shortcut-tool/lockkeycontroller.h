@@ -56,10 +56,12 @@ private:
     // X11 相关
     void initX11();
     void cleanupX11();
-    int queryLockStateX11(bool isCapsLock);
-    
-    // Wayland 相关 (预留)
-    int queryLockStateWayland(bool isCapsLock);
+
+    int queryCapsLockStateX11();
+    int queryNumLockStateX11();
+
+    int queryCapsLockStateWayland();
+    int queryNumLockStateWayland();
     
 private:
     Dtk::Core::DConfig *m_keyboardConfig;

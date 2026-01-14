@@ -4,6 +4,7 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
+#include <QDBusPendingReply>
 
 #include <DConfig>
 
@@ -161,19 +162,19 @@ void LockKeyController::handleNumLockOSD()
 
 int LockKeyController::queryCapsLockState()
 {
-    if (m_isWayland) {
-        return queryLockStateWayland(true);
+    if (!m_isWayland) {
+        return queryCapsLockStateX11();
     } else {
-        return queryLockStateX11(true);
+        return queryCapsLockStateWayland();
     }
 }
 
 int LockKeyController::queryNumLockState()
 {
-    if (m_isWayland) {
-        return queryLockStateWayland(false);
+    if (!m_isWayland) {
+        return queryNumLockStateX11();
     } else {
-        return queryLockStateX11(false);
+        return queryNumLockStateWayland();
     }
 }
 
@@ -209,7 +210,7 @@ void LockKeyController::showOSD(const QString &signal)
     qDebug() << "ShowOSD:" << signal;
 }
 
-int LockKeyController::queryLockStateX11(bool isCapsLock)
+int LockKeyController::queryCapsLockStateX11()
 {
     if (!m_connection) {
         qWarning() << "X11 connection not available";
@@ -224,36 +225,62 @@ int LockKeyController::queryLockStateX11(bool isCapsLock)
         qWarning() << "Failed to query pointer for modifier state";
         return -1;
     }
-    
-    bool state;
-    if (isCapsLock) {
-        // CapsLock is Lock modifier
-        state = (reply->mask & XCB_MOD_MASK_LOCK) != 0;
-    } else {
-        // NumLock is typically Mod2
-        state = (reply->mask & XCB_MOD_MASK_2) != 0;
-    }
+
+    // CapsLock is Lock modifier
+    bool state = (reply->mask & XCB_MOD_MASK_LOCK) != 0;
     
     free(reply);
     return state ? 1 : 0;
 }
 
-int LockKeyController::queryLockStateWayland(bool isCapsLock)
+
+int LockKeyController::queryNumLockStateX11()
 {
-    // TODO: Wayland implementation
-    // Wayland 下通常无法直接查询键盘锁定状态（安全限制）
-    // 可能需要：
-    // 1. 通过 compositor 提供的特定协议
-    // 2. 通过 libinput 事件
-    // 3. 通过 /sys/class/leds/ 读取状态
+    if (!m_connection) {
+        qWarning() << "X11 connection not available";
+        return -1;
+    }
     
-    Q_UNUSED(isCapsLock);
-    qWarning() << "Wayland lock state query not implemented yet";
+    // Query pointer to get modifier state
+    xcb_query_pointer_cookie_t cookie = xcb_query_pointer(m_connection, m_screen->root);
+    xcb_query_pointer_reply_t *reply = xcb_query_pointer_reply(m_connection, cookie, nullptr);
     
-    // 尝试从 /sys/class/leds/ 读取（作为后备方案）
-    // 这在某些系统上可能有效
-    QString ledName = isCapsLock ? "input*::capslock" : "input*::numlock";
-    // TODO: 实现通过 sysfs 读取 LED 状态
+    if (!reply) {
+        qWarning() << "Failed to query pointer for modifier state";
+        return -1;
+    }
+
+    // NumLock is typically Mod2
+    bool state = (reply->mask & XCB_MOD_MASK_2) != 0;
     
-    return -1;
+    free(reply);
+    return state ? 1 : 0;
+}
+
+int LockKeyController::queryCapsLockStateWayland()
+{
+    QDBusMessage call = QDBusMessage::createMethodCall("org.deepin.dde.Keybinding1",
+         "/org/deepin/dde/Keybinding1", "org.deepin.dde.Keybinding1", "GetCapsLockState");
+    QDBusPendingReply<uint> pendingReply = QDBusConnection::sessionBus().asyncCall(call);
+    pendingReply.waitForFinished();
+    if (pendingReply.isError()) {
+        qWarning() << "Failed to get lock state via D-Bus:" << pendingReply.error().message();
+        return -1;
+    }
+
+    return pendingReply.value() ? 1 : 0;
+}
+
+int LockKeyController::queryNumLockStateWayland()
+{
+    QDBusMessage call = QDBusMessage::createMethodCall("org.deepin.dde.Keybinding1",
+         "/org/deepin/dde/Keybinding1", "org.deepin.dde.Keybinding1", "GetNumLockState");
+    QDBusPendingReply<uint> pendingReply = QDBusConnection::sessionBus().asyncCall(call);
+    pendingReply.waitForFinished();
+    if (pendingReply.isError()) {
+        qWarning() << "Failed to get lock state via D-Bus:" << pendingReply.error().message();
+        return -1;
+    }
+
+    return pendingReply.value() ? 1 : 0;
 }

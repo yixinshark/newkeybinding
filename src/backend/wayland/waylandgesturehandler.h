@@ -14,6 +14,7 @@ public:
 
     bool registerGesture(const GestureConfig &config) override;
     bool unregisterGesture(const QString &id) override;
+    bool commit() override;
 
 private slots:
     void onActivated(const QString &name);

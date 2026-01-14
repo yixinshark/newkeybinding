@@ -1,4 +1,5 @@
 #include "keybindingmanager.h"
+#include "backend/wayland/treelandwrapper.h"
 #include "backend/x11/x11keyhandler.h"
 #include "backend/wayland/waylandkeyhandler.h"
 #include "config/configloader.h"
@@ -8,8 +9,6 @@
 
 #include <QDebug>
 #include <QDBusConnection>
-#include <pthread.h>
-#include <qlogging.h>
 
 KeybindingManager::KeybindingManager(ConfigLoader *loader, ActionExecutor *executor, TranslationManager *translationManager, QObject *parent)
     : QObject(parent)
@@ -33,16 +32,26 @@ void KeybindingManager::init()
 {
     // Detect platform
     if (qgetenv("XDG_SESSION_TYPE").toLower() == "wayland") {
-        m_keyHandler = new WaylandKeyHandler(nullptr, this);
+        auto *wrapper = TreelandWrapper::instance();
+        m_keyHandler = new WaylandKeyHandler(wrapper, this);
+
+        // If protocol is already active, register immediately (deferred via QueuedConnection)
+        if (wrapper->isActive()) {
+            QMetaObject::invokeMethod(this, &KeybindingManager::registerAllShortcuts, Qt::QueuedConnection);
+        } else {
+            // Connect protocol ready signal - register shortcuts when protocol is ready
+            connect(wrapper, &TreelandWrapper::ready, this, &KeybindingManager::registerAllShortcuts);
+        }
+
+        // Connect protocol disconnected signal - clear local state
+        connect(wrapper, &TreelandWrapper::protocolInactive, this, [this]() {
+            qWarning() << "KeybindingManager: Protocol disconnected, clearing shortcut map";
+            m_keyConfigsMap.clear();
+        });
     } else {
         m_keyHandler = new X11KeyHandler(this);
-    }
-
-    // register existing configs
-    for (const KeyConfig &config : m_loader->keys()) {
-        if (registerShortcut(config)) {
-            m_keyConfigsMap[config.getId()] = config;
-        }
+        // X11: register immediately
+        registerAllShortcuts();
     }
 
     connect(m_keyHandler, &AbstractKeyHandler::keyActivated, this, &KeybindingManager::onKeyActivated);
@@ -52,10 +61,31 @@ void KeybindingManager::init()
     connect(m_loader, &ConfigLoader::keyConfigAdded, this, [this](const KeyConfig &newConfig){
         if (registerShortcut(newConfig)) {
             m_keyConfigsMap[newConfig.getId()] = newConfig;
+            m_keyHandler->commit();
         }
     });
 
     connect(m_loader, &ConfigLoader::configRemoved, this, &KeybindingManager::onConfigRemoved);
+}
+
+void KeybindingManager::registerAllShortcuts()
+{
+    qDebug() << "KeybindingManager: Registering all shortcuts...";
+
+    // Clear existing registrations first
+    m_keyConfigsMap.clear();
+
+    // Register existing configs
+    for (const KeyConfig &config : m_loader->keys()) {
+        if (registerShortcut(config)) {
+            m_keyConfigsMap[config.getId()] = config;
+        }
+    }
+
+    // Commit all bindings at once
+    m_keyHandler->commit();
+
+    qDebug() << "KeybindingManager: Registered" << m_keyConfigsMap.size() << "shortcuts";
 }
 
 QList<ShortcutInfo> KeybindingManager::ListAllShortcuts()
@@ -156,6 +186,7 @@ bool KeybindingManager::ModifyHotkeys(const QString &id, const QStringList &newH
 
     if (m_keyHandler->registerKey(config)) {
         m_keyConfigsMap[id] = config;
+        m_keyHandler->commit();
     } else {
         qWarning() << "Failed to register new hotkeys:" << id << newHotkeys;
         return false;
@@ -174,6 +205,7 @@ bool KeybindingManager::Disable(const QString &id)
     }
 
     m_keyHandler->unregisterKey(id);
+    m_keyHandler->commit();
     m_keyConfigsMap.remove(id);
     
     // Update DConfig
@@ -211,6 +243,7 @@ void KeybindingManager::onKeyConfigChanged(const KeyConfig &config)
             // new one, enable
             if (registerShortcut(config)) {
                 m_keyConfigsMap[config.getId()] = config;
+                m_keyHandler->commit();
             }
         }
     } else { // exist
@@ -218,6 +251,7 @@ void KeybindingManager::onKeyConfigChanged(const KeyConfig &config)
         if (!config.enabled) {
             // enable->disable
             m_keyHandler->unregisterKey(config.getId());
+            m_keyHandler->commit();
             m_keyConfigsMap.remove(config.getId());
         } else if (old.hotkeys != config.hotkeys) {
             // update
@@ -226,6 +260,7 @@ void KeybindingManager::onKeyConfigChanged(const KeyConfig &config)
             if (registerShortcut(config)) {
                 m_keyConfigsMap[config.getId()] = config;
             }
+            m_keyHandler->commit();
         } else {
             // other changes
             m_keyConfigsMap[config.getId()] = config;
@@ -241,6 +276,7 @@ void KeybindingManager::onConfigRemoved(const QString &id)
     if (m_keyConfigsMap.contains(id)) {
         m_keyConfigsMap.remove(id);
         m_keyHandler->unregisterKey(id);
+        m_keyHandler->commit();
 
         emit ShortcutRemoved(id);
     } else {
@@ -336,7 +372,7 @@ ShortcutInfo KeybindingManager::toShortcutInfo(const KeyConfig &config)
     return info;
 }
 
-uint KeybindingManager::getNumLockState() const
+uint KeybindingManager::GetNumLockState() const
 {
     if (m_keyHandler) {
         return m_keyHandler->getNumLockState() ? 1 : 0;
@@ -344,7 +380,7 @@ uint KeybindingManager::getNumLockState() const
     return 0;
 }
 
-uint KeybindingManager::getCapsLockState() const
+uint KeybindingManager::GetCapsLockState() const
 {
     if (m_keyHandler) {
         return m_keyHandler->getCapsLockState() ? 1 : 0;
@@ -352,10 +388,10 @@ uint KeybindingManager::getCapsLockState() const
     return 0;
 }
 
-void KeybindingManager::setNumLockState(uint state)
+void KeybindingManager::SetNumLockState(uint state)
 {
     if (m_keyHandler) {
-        uint oldState = getNumLockState();
+        uint oldState = GetNumLockState();
         m_keyHandler->setNumLockState(state != 0);
         if (oldState != state) {
             emit NumLockStateChanged(state);
@@ -363,10 +399,10 @@ void KeybindingManager::setNumLockState(uint state)
     }
 }
 
-void KeybindingManager::setCapsLockState(uint state)
+void KeybindingManager::SetCapsLockState(uint state)
 {
     if (m_keyHandler) {
-        uint oldState = getCapsLockState();
+        uint oldState = GetCapsLockState();
         m_keyHandler->setCapsLockState(state != 0);
         if (oldState != state) {
             emit CapsLockStateChanged(state);

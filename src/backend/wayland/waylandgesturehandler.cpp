@@ -7,6 +7,10 @@ WaylandGestureHandler::WaylandGestureHandler(TreelandWrapper *wrapper, QObject *
     , m_wrapper(wrapper)
 {
     connect(m_wrapper, &TreelandWrapper::activated, this, &WaylandGestureHandler::onActivated);
+    connect(m_wrapper, &TreelandWrapper::protocolInactive, this, [this]() {
+        qWarning() << "WaylandGestureHandler: Protocol inactive, clearing all bindings";
+        m_bindings.clear();
+    });
 }
 
 WaylandGestureHandler::~WaylandGestureHandler()
@@ -40,7 +44,6 @@ bool WaylandGestureHandler::registerGesture(const GestureConfig &config)
 
     if (success) {
         m_bindings.append(name);
-        m_wrapper->commit();
     } else {
         qWarning() << "Failed to bind gesture for" << config.getId();
     }
@@ -54,14 +57,25 @@ bool WaylandGestureHandler::unregisterGesture(const QString &id)
 
     m_bindings.removeAll(id);
     m_wrapper->unbind(id);
-    m_wrapper->commit();
 
     return true;
 }
 
+bool WaylandGestureHandler::commit()
+{
+    bool success = m_wrapper->commitAndWait();
+    if (!success) {
+        qWarning() << "WaylandGestureHandler::commit failed";
+    }
+    
+    return success;
+}
+
 void WaylandGestureHandler::onActivated(const QString &name)
 {
-    qDebug() << "WaylandGestureHandler::onActivated name:" << name;
     // Forward the activation signal to GestureHandler
+    if (!m_bindings.contains(name)) return;
+
+    qDebug() << "WaylandGestureHandler::onActivated name:" << name;
     emit activated(name);
 }

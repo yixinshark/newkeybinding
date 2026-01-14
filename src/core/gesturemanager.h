@@ -52,6 +52,7 @@ private slots:
     void onGestureConfigChanged(const GestureConfig &config);
     void onGestureConfigRemoved(const QString &id);
     void onGestureActivated(const QString &gestureId);
+    void registerAllGestures();
 
 private:
     bool registerGesture(const GestureConfig &config);

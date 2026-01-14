@@ -110,6 +110,10 @@ void KeyStateManager::handleStateChanged(void *data, struct org_kde_kwin_keystat
                                          uint32_t key, uint32_t state)
 {
     KeyStateManager *self = static_cast<KeyStateManager *>(data);
+    if (!self || !self->m_keystate) {
+        qWarning() << "KeyStateManager: Keystate interface not available";
+        return;
+    }
     
     // Key enum: 0=capslock, 1=numlock, 2=scrolllock, ...
     // State enum: 0=unlocked, 1=latched, 2=locked, 3=pressed
@@ -154,7 +158,12 @@ WaylandKeyHandler::WaylandKeyHandler(TreelandWrapper *wrapper, QObject *parent)
     , m_keyStateManager(new KeyStateManager(this))
 {
     connect(m_wrapper, &TreelandWrapper::activated, this, &WaylandKeyHandler::onActivated);
-    
+    connect(m_wrapper, &TreelandWrapper::protocolInactive, this, [this]() {
+        qWarning() << "WaylandKeyHandler: Protocol inactive, clearing all bindings";
+        m_nameToId.clear();
+        m_idToNames.clear();
+    });
+
     // Initialize KeyStateManager
     if (!m_keyStateManager->initialize()) {
         qWarning() << "WaylandKeyHandler: Failed to initialize KeyStateManager";
@@ -211,7 +220,6 @@ bool WaylandKeyHandler::registerKey(const KeyConfig &config)
 
     if (!bindings.isEmpty()) {
         m_idToNames.insert(config.getId(), bindings);
-        m_wrapper->commit();
     }
 
     return allSuccess;
@@ -227,18 +235,26 @@ bool WaylandKeyHandler::unregisterKey(const QString &id)
         m_wrapper->unbind(name);
         m_nameToId.remove(name);
     }
-    m_wrapper->commit();
 
     return true;
 }
 
+bool WaylandKeyHandler::commit()
+{
+    bool success = m_wrapper->commitAndWait();
+    if (!success) {
+        qWarning() << "WaylandKeyHandler::commit failed";
+    }
+
+    return success;
+}
+
 void WaylandKeyHandler::onActivated(const QString &name)
 {
-    qDebug() << "WaylandKeyHandler::onActivated name:" << name;
     // Forward the activation signal to KeybindingManager
     if (m_nameToId.contains(name)) {
         QString id = m_nameToId.value(name);
-        qDebug() << "Found registered key:" << id;
+        qDebug() << "WaylandKeyHandler::onActivated name:" << name << "id:" << id;
         
         emit keyActivated(id);
     }

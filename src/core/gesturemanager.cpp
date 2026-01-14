@@ -31,19 +31,25 @@ void GestureManager::init()
 {
     // Check platform and create gesture handler if on Wayland
     if (qgetenv("XDG_SESSION_TYPE").toLower() == "wayland") {
-        auto *wrapper = new TreelandWrapper(this);
+        auto *wrapper = TreelandWrapper::instance();
         m_gestureHandler = new WaylandGestureHandler(wrapper, this);
+
+        // If protocol is already active, register immediately (deferred via QueuedConnection)
+        if (wrapper->isActive()) {
+            QMetaObject::invokeMethod(this, &GestureManager::registerAllGestures, Qt::QueuedConnection);
+        } else {
+            // Connect protocol ready signal - register gestures when protocol is ready
+            connect(wrapper, &TreelandWrapper::ready, this, &GestureManager::registerAllGestures);
+        }
+
+        // Connect protocol disconnected signal - clear local state
+        connect(wrapper, &TreelandWrapper::protocolInactive, this, [this]() {
+            qWarning() << "GestureManager: Protocol disconnected, clearing gesture map";
+            m_gestureConfigsMap.clear();
+        });
     } else {
         qInfo() << "GestureManager: Not on Wayland platform, gestures not available";
         return;
-    }
-
-    // Load existing configs
-    QList<GestureConfig> gestures = m_loader->gestures();
-    for (const auto &config : gestures) {
-        if (registerGesture(config)) {
-            m_gestureConfigsMap[config.getId()] = config;
-        }
     }
 
     connect(m_gestureHandler, &AbstractGestureHandler::activated, this, &GestureManager::onGestureActivated);
@@ -52,6 +58,27 @@ void GestureManager::init()
     connect(m_loader, &ConfigLoader::gestureConfigChanged, this, &GestureManager::onGestureConfigChanged);
     connect(m_loader, &ConfigLoader::configRemoved, this, &GestureManager::onGestureConfigRemoved);
     connect(m_loader, &ConfigLoader::gestureConfigAdded, this, &GestureManager::onGestureConfigAdded);
+}
+
+void GestureManager::registerAllGestures()
+{
+    qDebug() << "GestureManager: Registering all gestures...";
+
+    // Clear existing registrations first
+    m_gestureConfigsMap.clear();
+    
+    // Load existing configs
+    QList<GestureConfig> gestures = m_loader->gestures();
+    for (const auto &config : gestures) {
+        if (registerGesture(config)) {
+            m_gestureConfigsMap[config.getId()] = config;
+        }
+    }
+
+    // Commit all bindings at once
+    m_gestureHandler->commit();
+
+    qDebug() << "GestureManager: Registered" << m_gestureConfigsMap.size() << "gestures";
 }
 
 QList<GestureInfo> GestureManager::ListAllGestures()
@@ -96,6 +123,7 @@ bool GestureManager::ModifyGesture(const QString &id, const QStringList &action)
     m_gestureConfigsMap.remove(id);
     if (m_gestureHandler->registerGesture(config)) {
         m_gestureConfigsMap[id] = config;
+        m_gestureHandler->commit();
     } else {
         qWarning() << "GestureManager::ModifyGesture: Failed to register gesture:" << id;
         return false;
@@ -112,6 +140,7 @@ void GestureManager::onGestureConfigAdded(const GestureConfig &config)
 {
     if (registerGesture(config)) {
         m_gestureConfigsMap[config.getId()] = config;
+        m_gestureHandler->commit();
     }
 }
 
@@ -125,6 +154,7 @@ void GestureManager::onGestureConfigChanged(const GestureConfig &config)
             // new one, enable
             if (registerGesture(config)) {
                 m_gestureConfigsMap[config.getId()] = config;
+                m_gestureHandler->commit();
             }
         }
     } else {
@@ -132,6 +162,7 @@ void GestureManager::onGestureConfigChanged(const GestureConfig &config)
         if (!config.enabled) {
             // enable to disable
             m_gestureHandler->unregisterGesture(config.getId());
+            m_gestureHandler->commit();
             m_gestureConfigsMap.remove(config.getId());
         } else if (old.fingerCount != config.fingerCount || old.direction != config.direction || old.gestureType != config.gestureType) {
             // update gesture
@@ -140,6 +171,7 @@ void GestureManager::onGestureConfigChanged(const GestureConfig &config)
             if (registerGesture(config)) {
                 m_gestureConfigsMap[config.getId()] = config;
             }
+            m_gestureHandler->commit();
         } else {
             // other changes
             m_gestureConfigsMap[config.getId()] = config;
@@ -154,6 +186,7 @@ void GestureManager::onGestureConfigRemoved(const QString &id)
     if (m_gestureConfigsMap.contains(id)) {
         m_gestureConfigsMap.remove(id);
         m_gestureHandler->unregisterGesture(id);
+        m_gestureHandler->commit();
 
         emit GestureInfosChanged();
     } else {

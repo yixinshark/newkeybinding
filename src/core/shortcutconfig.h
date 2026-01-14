@@ -18,14 +18,14 @@ enum Category {
 // Base configuration information
 struct BaseConfig
 {
-    QString appId;          // Application ID
-    QString subPath;        // DConfig subPath (e.g. [appId].shortcut.xxx)
-    QString displayName;    // Localized name
-    int category;           // 1: System, 2: App, 3: Custom
+    QString appId;              // Application ID
+    QString subPath;            // DConfig subPath (e.g. [appId].shortcut.xxx)
+    QString displayName;        // Localized name
+    int category;               // 1: System, 2: App, 3: Custom
     bool enabled;
     bool modifiable;
-    int triggerType;        // 1: Command, 2: App, 3: Action
-    QStringList triggerValue; // Command args, AppID, or Action Enum Value (as string list)
+    int triggerType;            // 1: Command, 2: App, 3: Action
+    QStringList triggerValue;   // Command args, AppID, or Action Enum Value (as string list)
 
     QString getId() const { return subPath; }
 };

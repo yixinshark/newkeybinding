@@ -45,6 +45,7 @@ public:
 
     bool registerKey(const KeyConfig &config) override;
     bool unregisterKey(const QString &appId) override;
+    bool commit() override;
 
     bool getCapsLockState() const override;
     bool getNumLockState() const override;
