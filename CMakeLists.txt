@@ -16,6 +16,8 @@ pkg_check_modules(WAYLAND_CLIENT REQUIRED wayland-client)
 
 add_executable(dde-shortcut-manager
     src/main.cpp
+    src/core/shortcutmanager.cpp
+    src/core/shortcutmanager.h
     src/core/keybindingmanager.cpp
     src/core/keybindingmanager.h
     src/core/gesturemanager.cpp
@@ -34,8 +36,8 @@ add_executable(dde-shortcut-manager
     src/backend/x11/x11keyhandler.cpp
     src/backend/x11/x11keyhandler.h
     src/backend/x11/x11helper.cpp
-    src/backend/wayland/treelandwrapper.cpp
-    src/backend/wayland/treelandwrapper.h
+    src/backend/wayland/treelandshortcutwrapper.cpp
+    src/backend/wayland/treelandshortcutwrapper.h
     src/backend/wayland/waylandkeyhandler.cpp
     src/backend/wayland/waylandkeyhandler.h
     src/backend/wayland/waylandgesturehandler.cpp

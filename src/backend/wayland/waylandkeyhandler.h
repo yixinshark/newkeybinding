@@ -1,7 +1,7 @@
 #pragma once
 
 #include "backend/abstractkeyhandler.h"
-#include "treelandwrapper.h"
+#include "treelandshortcutwrapper.h"
 
 #include <QMap>
 #include <QWaylandClientExtension>
@@ -40,7 +40,7 @@ class WaylandKeyHandler : public AbstractKeyHandler
 {
     Q_OBJECT
 public:
-    explicit WaylandKeyHandler(TreelandWrapper *wrapper, QObject *parent = nullptr);
+    explicit WaylandKeyHandler(TreelandShortcutWrapper *wrapper, QObject *parent = nullptr);
     ~WaylandKeyHandler() override;
 
     bool registerKey(const KeyConfig &config) override;
@@ -54,8 +54,8 @@ private slots:
     void onActivated(const QString &name);
 
 private:
-    TreelandWrapper *m_wrapper;
-    KeyStateManager *m_keyStateManager;
+    TreelandShortcutWrapper *m_wrapper = nullptr;
+    KeyStateManager *m_keyStateManager = nullptr;
     
     QMap<QString, QString> m_nameToId; // Map binding name -> id
     QMap<QString, QStringList> m_idToNames; // Map id -> list of binding names

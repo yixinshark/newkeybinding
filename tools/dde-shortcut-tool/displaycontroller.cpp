@@ -17,7 +17,7 @@ DisplayController::DisplayController(QObject *parent)
     : BaseController(parent)
     , m_displayInterface(nullptr)
 {
-    // 连接到Display1服务
+    // Connect to Display1 service
     m_displayInterface = new QDBusInterface(
         "org.deepin.dde.Display1",
         "/org/deepin/dde/Display1",
@@ -89,14 +89,14 @@ bool DisplayController::changeBrightness(bool raised)
         return false;
     }
 
-    // 检查环境光自动调节是否启用，如果启用则先禁用
+    // Check if ambient light auto-adjustment is enabled, disable it first if so
     QVariant autoAdjustValue = powerConfig->value("ambientLightAdjustBrightness");
     if (autoAdjustValue.toBool()) {
         powerConfig->setValue("ambientLightAdjustBrightness", false);
         qDebug() << "Disabled ambient light auto brightness adjustment";
     }
 
-    // 直接调用 Display1 的 ChangeBrightness 方法
+    // Call Display1's ChangeBrightness method directly
     QDBusReply<void> reply = m_displayInterface->call("ChangeBrightness", raised);
     if (!reply.isValid()) {
         qWarning() << "Failed to change brightness:" << reply.error().message();
@@ -118,7 +118,7 @@ bool DisplayController::switchDisplayMode()
         return false;
     }
     
-    // 检查是否有多个显示器
+    // Check if there are multiple displays
     QDBusReply<QStringList> displayListReply = m_displayInterface->call("ListOutputNames");
     if (!displayListReply.isValid()) {
         qWarning() << "Failed to get display list:" << displayListReply.error().message();
@@ -155,7 +155,7 @@ bool DisplayController::turnOffScreen()
 
 void DisplayController::showOSD(const QString &signal)
 {
-    // 显示 OSD
+    // Show OSD
     QDBusInterface osdInterface(
         "org.deepin.dde.Osd1",
         "/org/deepin/dde/shell/osd",

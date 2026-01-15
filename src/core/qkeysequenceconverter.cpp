@@ -5,7 +5,7 @@
 #include <QMap>
 #include <QKeySequence>
 
-// 建立Qt按键名称到XKB名称的映射表
+// Build Qt key name to XKB name mapping table
 // Key: Qt Canonical Name (as returned by QKeySequence::toString(PortableText))
 // Value: XKB/X11 Name
 static const QMap<QString, QString>& getQtToXkbMap() {
@@ -121,19 +121,19 @@ static const QMap<QString, QString>& getQtToXkbMap() {
     return map;
 }
 
-// 反向映射：XKB -> Qt Standard Name
+// Reverse mapping: XKB -> Qt Standard Name
 static const QMap<QString, QString>& getXkbToQtMap() {
     static QMap<QString, QString> map;
     if (map.isEmpty()) {
         const auto &qtToXkb = getQtToXkbMap();
         for (auto it = qtToXkb.begin(); it != qtToXkb.end(); ++it) {
-             // 简单的反向: XKB -> Qt Name
+             // Simple reverse: XKB -> Qt Name
              if (!map.contains(it.value())) {
                  map.insert(it.value(), it.key());
              }
         }
         
-        // 确保特定映射（偏好设置）
+        // Ensure specific mappings (preferences)
         map.insert("XF86AudioMute", "Volume Mute");
         map.insert("Page_Up", "PgUp");
         map.insert("Page_Down", "PgDown");
@@ -150,7 +150,7 @@ QString QKeySequenceConverter::xkbToQKeySequence(const QString &xkbString)
     QStringList parts;
     QString remain = xkbString;
     
-    // 1. 提取修饰键
+    // 1. Extract modifiers
     if (remain.contains("<Control>")) { parts << "Ctrl"; remain.replace("<Control>", ""); }
     if (remain.contains("<Shift>")) { parts << "Shift"; remain.replace("<Shift>", ""); }
     if (remain.contains("<Alt>")) { parts << "Alt"; remain.replace("<Alt>", ""); }
@@ -160,7 +160,7 @@ QString QKeySequenceConverter::xkbToQKeySequence(const QString &xkbString)
         remain.replace("<Meta>", ""); 
     }
     
-    // 2. 转换主键
+    // 2. Convert main key
     QString keyName = remain;
     const auto &map = getXkbToQtMap();
     if (map.contains(keyName)) {

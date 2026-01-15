@@ -32,10 +32,18 @@ class GestureManager : public QObject, protected QDBusContext
     Q_CLASSINFO("D-Bus Interface", "org.deepin.dde.Gesture1")
 
 public:
-    explicit GestureManager(ConfigLoader *loader, ActionExecutor *executor, TranslationManager *translationManager, QObject *parent = nullptr);
+    explicit GestureManager(ConfigLoader *loader, ActionExecutor *executor, 
+                            TranslationManager *translationManager,
+                            AbstractGestureHandler *gestureHandler,
+                            QObject *parent = nullptr);
     ~GestureManager() override;
 
-    void init();
+    void registerAllGestures();
+
+    /**
+     * @brief Clear internal state (called when protocol disconnects)
+     */
+    void clearState();
 
 public slots:
     // DBus Methods
@@ -52,7 +60,6 @@ private slots:
     void onGestureConfigChanged(const GestureConfig &config);
     void onGestureConfigRemoved(const QString &id);
     void onGestureActivated(const QString &gestureId);
-    void registerAllGestures();
 
 private:
     bool registerGesture(const GestureConfig &config);

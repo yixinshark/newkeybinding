@@ -8,7 +8,7 @@ TouchPadController::TouchPadController(QObject *parent)
     : BaseController(parent)
     , m_touchpadInterface(nullptr)
 {
-    // 连接到触摸板服务 - 使用Go版本相同的路径和接口
+    // Connect to touchpad service - using same path and interface as Go version
     m_touchpadInterface = new QDBusInterface(
         "org.deepin.dde.InputDevices1",
         "/org/deepin/dde/InputDevice1/TouchPad",

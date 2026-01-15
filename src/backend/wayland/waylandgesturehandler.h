@@ -1,15 +1,14 @@
 #pragma once
 
 #include "backend/abstractgesturehandler.h"
-#include "treelandwrapper.h"
 
-#include <QMap>
+class TreelandShortcutWrapper;
 
 class WaylandGestureHandler : public AbstractGestureHandler
 {
     Q_OBJECT
 public:
-    explicit WaylandGestureHandler(TreelandWrapper *wrapper, QObject *parent = nullptr);
+    explicit WaylandGestureHandler(TreelandShortcutWrapper *wrapper, QObject *parent = nullptr);
     ~WaylandGestureHandler() override;
 
     bool registerGesture(const GestureConfig &config) override;
@@ -20,7 +19,7 @@ private slots:
     void onActivated(const QString &name);
 
 private:
-    TreelandWrapper *m_wrapper;
+    TreelandShortcutWrapper *m_wrapper = nullptr;
 
     QStringList m_bindings; // List of binding names
 };

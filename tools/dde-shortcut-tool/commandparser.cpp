@@ -32,7 +32,7 @@ int CommandParser::run(int argc, char *argv[])
         args << QString::fromLocal8Bit(argv[i]);
     }
 
-    // 没有参数，打印帮助
+    // No arguments, print help
     if (args.isEmpty()) {
         printHelp();
         return 1;
@@ -40,20 +40,20 @@ int CommandParser::run(int argc, char *argv[])
 
     QString firstArg = args.first();
 
-    // 全局帮助
+    // Global help
     if (firstArg == "--help" || firstArg == "-h") {
         printHelp();
         return 0;
     }
 
-    // 版本信息
+    // Version info
     if (firstArg == "--version" || firstArg == "-v") {
         QTextStream out(stdout);
         out << "dde-shortcut-tool version 1.0.0\n";
         return 0;
     }
 
-    // 查找控制器
+    // Find controller
     QString controllerName = firstArg.toLower();
     if (!m_controllers.contains(controllerName)) {
         QTextStream err(stderr);
@@ -64,13 +64,13 @@ int CommandParser::run(int argc, char *argv[])
 
     BaseController *controller = m_controllers.value(controllerName);
 
-    // 控制器帮助
+    // Controller help
     if (args.size() >= 2 && (args[1] == "--help" || args[1] == "-h")) {
         printControllerHelp(controllerName);
         return 0;
     }
 
-    // 没有动作参数
+    // No action argument
     if (args.size() < 2) {
         QTextStream err(stderr);
         err << "Error: No action specified for '" << controllerName << "'\n";
@@ -80,7 +80,7 @@ int CommandParser::run(int argc, char *argv[])
 
     QString action = args[1].toLower();
     
-    // 检查动作是否支持
+    // Check if action is supported
     QStringList supportedActions = controller->supportedActions();
     if (!supportedActions.contains(action)) {
         QTextStream err(stderr);
@@ -89,7 +89,7 @@ int CommandParser::run(int argc, char *argv[])
         return 1;
     }
 
-    // 执行动作
+    // Execute action
     bool success = controller->execute(action);
     if (!success) {
         QTextStream err(stderr);

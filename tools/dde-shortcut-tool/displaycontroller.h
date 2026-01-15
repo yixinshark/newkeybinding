@@ -18,7 +18,7 @@ public:
     bool execute(const QString &action) override;
     QString actionHelp(const QString &action) const override;
 
-    // 显示控制方法
+    // Display control methods
     bool changeBrightness(bool raised);
     bool switchDisplayMode();
     bool turnOffScreen();

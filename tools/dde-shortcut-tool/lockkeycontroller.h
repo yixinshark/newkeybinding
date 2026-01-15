@@ -15,10 +15,10 @@ typedef struct _XCBKeySymbols xcb_key_symbols_t;
 typedef struct xcb_screen_t xcb_screen_t;
 
 /**
- * @brief 锁定键控制器
+ * @brief Lock key controller
  * 
- * 处理 CapsLock 和 NumLock 的 OSD 显示
- * 支持 X11 和 Wayland（Wayland 待实现）
+ * Handles CapsLock and NumLock OSD display
+ * Supports X11 and Wayland
  */
 class LockKeyController : public BaseController 
 {
@@ -34,26 +34,26 @@ public:
     QString actionHelp(const QString &action) const override;
 
 private:
-    // CapsLock 处理
+    // CapsLock handling
     void handleCapsLockOSD();
     
-    // NumLock 处理
+    // NumLock handling
     void handleNumLockOSD();
     
-    // 查询锁定状态 (返回 -1 表示失败, 0 表示关闭, 1 表示打开)
+    // Query lock state (returns -1 on failure, 0 for off, 1 for on)
     int queryCapsLockState();
     int queryNumLockState();
     
-    // 是否应该显示 CapsLock OSD
+    // Check if CapsLock OSD should be shown
     bool shouldShowCapsLockOSD();
     
-    // 显示 OSD
+    // Show OSD
     void showOSD(const QString &signal);
     
-    // 检测当前会话类型
+    // Detect current session type
     bool isWayland() const;
     
-    // X11 相关
+    // X11 related
     void initX11();
     void cleanupX11();
 
@@ -66,7 +66,7 @@ private:
 private:
     Dtk::Core::DConfig *m_keyboardConfig;
     
-    // X11 连接
+    // X11 connection
     xcb_connection_t *m_connection;
     xcb_key_symbols_t *m_keySymbols;
     xcb_screen_t *m_screen;

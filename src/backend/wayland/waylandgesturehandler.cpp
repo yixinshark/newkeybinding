@@ -1,13 +1,15 @@
 #include "waylandgesturehandler.h"
 #include "core/shortcutconfig.h"
+#include "treelandshortcutwrapper.h"
+
 #include <QDebug>
 
-WaylandGestureHandler::WaylandGestureHandler(TreelandWrapper *wrapper, QObject *parent)
+WaylandGestureHandler::WaylandGestureHandler(TreelandShortcutWrapper *wrapper, QObject *parent)
     : AbstractGestureHandler(parent)
     , m_wrapper(wrapper)
 {
-    connect(m_wrapper, &TreelandWrapper::activated, this, &WaylandGestureHandler::onActivated);
-    connect(m_wrapper, &TreelandWrapper::protocolInactive, this, [this]() {
+    connect(m_wrapper, &TreelandShortcutWrapper::activated, this, &WaylandGestureHandler::onActivated);
+    connect(m_wrapper, &TreelandShortcutWrapper::protocolInactive, this, [this]() {
         qWarning() << "WaylandGestureHandler: Protocol inactive, clearing all bindings";
         m_bindings.clear();
     });

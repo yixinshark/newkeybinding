@@ -28,7 +28,7 @@ private:
     bool forwardPlayer(QDBusInterface &interface);
     QString getPlaybackStatus(QDBusInterface &interface);
     
-    QString m_prevPlayer; // 记住上次使用的播放器
+    QString m_prevPlayer; // Remember the last used player
 };
 
 #endif

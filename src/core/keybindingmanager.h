@@ -32,10 +32,22 @@ class KeybindingManager : public QObject, protected QDBusContext
     Q_PROPERTY(uint CapsLockState READ GetCapsLockState WRITE SetCapsLockState NOTIFY CapsLockStateChanged)
 
 public:
-    explicit KeybindingManager(ConfigLoader *loader, ActionExecutor *executor, TranslationManager *translationManager, QObject *parent = nullptr);
+    explicit KeybindingManager(ConfigLoader *loader, ActionExecutor *executor, 
+                               TranslationManager *translationManager, 
+                               AbstractKeyHandler *keyHandler,
+                               QObject *parent = nullptr);
     ~KeybindingManager() override;
 
-    void init();
+    /**
+     * @brief Register all shortcuts
+     * @param autoCommit Whether to auto-commit (Wayland), pass false when coordinated by ShortcutManager
+     */
+    void registerAllShortcuts();
+
+    /**
+     * @brief Clear internal state (called when protocol disconnects)
+     */
+    void clearState();
 
 public slots:
     // DBus Methods
@@ -72,7 +84,6 @@ private slots:
     void onKeyConfigChanged(const KeyConfig &config);
     void onConfigRemoved(const QString &id);
     void onKeyActivated(const QString &shortcutId);
-    void registerAllShortcuts();
     ShortcutInfo toShortcutInfo(const KeyConfig &config);
 
 private:

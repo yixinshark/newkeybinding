@@ -25,10 +25,10 @@ LockKeyController::LockKeyController(QObject *parent)
     , m_screen(nullptr)
     , m_isWayland(false)
 {
-    // 检测会话类型
+    // Detect session type
     m_isWayland = isWayland();
     
-    // 初始化键盘配置
+    // Initialize keyboard configuration
     m_keyboardConfig = DConfig::create("org.deepin.dde.daemon", 
                                         "org.deepin.dde.daemon.keyboard", 
                                         "", this);
@@ -36,7 +36,7 @@ LockKeyController::LockKeyController(QObject *parent)
         qWarning() << "Keyboard config not available";
     }
     
-    // 初始化 X11 连接（如果不是 Wayland）
+    // Initialize X11 connection (if not Wayland)
     if (!m_isWayland) {
         initX11();
     }
@@ -181,7 +181,7 @@ int LockKeyController::queryNumLockState()
 bool LockKeyController::shouldShowCapsLockOSD()
 {
     if (!m_keyboardConfig || !m_keyboardConfig->isValid()) {
-        return true; // 默认显示
+        return true; // Show by default
     }
     
     QVariant showValue = m_keyboardConfig->value("capslockToggle");

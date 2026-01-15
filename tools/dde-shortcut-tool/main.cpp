@@ -19,17 +19,17 @@ int main(int argc, char *argv[])
 
     CommandParser parser;
     
-    // 注册所有控制器
+    // Register all controllers
     parser.registerController(new AudioController);
     parser.registerController(new DisplayController);
     parser.registerController(new TouchPadController);
     parser.registerController(new PowerController);
     parser.registerController(new KbdLightController);
     parser.registerController(new MediaPlayerController);
-    parser.registerController(new LockKeyController); // NumLock，CapsLock
+    parser.registerController(new LockKeyController); // NumLock, CapsLock
     parser.registerController(new LaunchController);
     parser.registerController(new NetworkController);
 
-    // 执行命令并返回结果
+    // Execute command and return result
     return parser.run(argc, argv);
 }

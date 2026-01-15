@@ -88,7 +88,7 @@ QString MediaPlayerController::actionHelp(const QString &action) const
 
 QString MediaPlayerController::getActivePlayer()
 {
-    // 获取所有 MPRIS2 服务
+    // Get all MPRIS2 services
     QDBusConnectionInterface *interface = QDBusConnection::sessionBus().interface();
     if (!interface) {
         return QString();
@@ -102,7 +102,7 @@ QString MediaPlayerController::getActivePlayer()
     QStringList services = reply.value();
     QStringList mprisServices;
     
-    // 过滤出 MPRIS2 服务（Go版本使用 org.mpris.MediaPlayer2 前缀）
+    // Filter MPRIS2 services (Go version uses org.mpris.MediaPlayer2 prefix)
     for (const QString &service : services) {
         if (service.startsWith("org.mpris.MediaPlayer2")) {
             mprisServices.append(service);
@@ -116,7 +116,7 @@ QString MediaPlayerController::getActivePlayer()
     
     qDebug() << "Found" << length << "MPRIS players:" << mprisServices;
     
-    // Go版本的选择逻辑
+    // Go version selection logic
     for (const QString &service : mprisServices) {
         QDBusInterface playerInterface(
             service,
@@ -129,19 +129,19 @@ QString MediaPlayerController::getActivePlayer()
             continue;
         }
         
-        // 如果只有一个播放器，直接返回
+        // If only one player, return it directly
         if (length == 1) {
             qDebug() << "Using single player:" << service;
             return service;
         }
         
-        // 如果有两个播放器且其中一个是VLC，优先选择VLC
+        // If two players and one is VLC, prefer VLC
         if (length == 2 && service.contains("vlc", Qt::CaseInsensitive)) {
             qDebug() << "Using VLC player:" << service;
             return service;
         }
         
-        // 查找正在播放的播放器
+        // Find currently playing player
         QString status = getPlaybackStatus(playerInterface);
         if (status == "Playing") {
             m_prevPlayer = service;
@@ -149,14 +149,14 @@ QString MediaPlayerController::getActivePlayer()
             return service;
         }
         
-        // 如果是上次使用的播放器
+        // If this is the previously used player
         if (m_prevPlayer == service) {
             qDebug() << "Using previous player:" << service;
             return service;
         }
     }
     
-    // 默认返回第一个
+    // Default to first player
     qDebug() << "Using first available player:" << mprisServices.first();
     return mprisServices.first();
 }
@@ -187,7 +187,7 @@ bool MediaPlayerController::seekPlayer(QDBusInterface &interface, qint64 offset)
 
 bool MediaPlayerController::previousTrack(QDBusInterface &interface)
 {
-    // Go版本逻辑：Previous() + Play()，如果Previous失败则直接返回
+    // Go version logic: Previous() + Play(), return if Previous fails
     QDBusReply<void> reply = interface.call("Previous");
     if (!reply.isValid()) {
         qWarning() << "Failed to call Previous:" << reply.error().message();
@@ -200,7 +200,7 @@ bool MediaPlayerController::previousTrack(QDBusInterface &interface)
 
 bool MediaPlayerController::nextTrack(QDBusInterface &interface)
 {
-    // Go版本逻辑：Next() + Play()，如果Next失败则直接返回
+    // Go version logic: Next() + Play(), return if Next fails
     QDBusReply<void> reply = interface.call("Next");
     if (!reply.isValid()) {
         qWarning() << "Failed to call Next:" << reply.error().message();
@@ -213,10 +213,10 @@ bool MediaPlayerController::nextTrack(QDBusInterface &interface)
 
 bool MediaPlayerController::rewindPlayer(QDBusInterface &interface)
 {
-    // Go版本逻辑：检查当前位置，计算偏移量
-    const qint64 playerDelta = 5000 * 1000; // 5秒，微秒单位
+    // Go version logic: check current position, calculate offset
+    const qint64 playerDelta = 5000 * 1000; // 5 seconds in microseconds
     
-    // 获取当前位置
+    // Get current position
     QVariant posVariant = interface.property("Position");
     if (!posVariant.isValid()) {
         qWarning() << "Failed to get current position";
@@ -226,11 +226,11 @@ bool MediaPlayerController::rewindPlayer(QDBusInterface &interface)
     qint64 currentPos = posVariant.toLongLong();
     qint64 offset = 0;
     
-    // Go版本逻辑：只有当 pos-playerDelta > 0 时才设置负偏移
+    // Go version logic: only set negative offset when pos-playerDelta > 0
     if (currentPos - playerDelta > 0) {
         offset = -playerDelta;
     }
-    // 注意：Go版本中如果 pos-playerDelta <= 0，offset保持为0（不偏移）
+    // Note: In Go version, if pos-playerDelta <= 0, offset stays 0 (no seek)
     
     if (offset != 0) {
         if (!seekPlayer(interface, offset)) {
@@ -238,7 +238,7 @@ bool MediaPlayerController::rewindPlayer(QDBusInterface &interface)
         }
     }
     
-    // 检查播放状态，如果不是Playing则播放
+    // Check playback status, play if not Playing
     QString status = getPlaybackStatus(interface);
     if (status.isEmpty()) {
         qWarning() << "Failed to get playback status";
@@ -254,14 +254,14 @@ bool MediaPlayerController::rewindPlayer(QDBusInterface &interface)
 
 bool MediaPlayerController::forwardPlayer(QDBusInterface &interface)
 {
-    // Go版本逻辑：直接Seek前进
-    const qint64 playerDelta = 5000 * 1000; // 5秒，微秒单位
+    // Go version logic: seek forward directly
+    const qint64 playerDelta = 5000 * 1000; // 5 seconds in microseconds
     
     if (!seekPlayer(interface, playerDelta)) {
         return false;
     }
     
-    // 检查播放状态，如果不是Playing则播放
+    // Check playback status, play if not Playing
     QString status = getPlaybackStatus(interface);
     if (status.isEmpty()) {
         qWarning() << "Failed to get playback status";

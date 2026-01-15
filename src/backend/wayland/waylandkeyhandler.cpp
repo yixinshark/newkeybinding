@@ -152,13 +152,13 @@ void KeyStateManager::handleStateChanged(void *data, struct org_kde_kwin_keystat
 }
 
 // WaylandKeyHandler implementation
-WaylandKeyHandler::WaylandKeyHandler(TreelandWrapper *wrapper, QObject *parent)
+WaylandKeyHandler::WaylandKeyHandler(TreelandShortcutWrapper *wrapper, QObject *parent)
     : AbstractKeyHandler(parent)
     , m_wrapper(wrapper)
     , m_keyStateManager(new KeyStateManager(this))
 {
-    connect(m_wrapper, &TreelandWrapper::activated, this, &WaylandKeyHandler::onActivated);
-    connect(m_wrapper, &TreelandWrapper::protocolInactive, this, [this]() {
+    connect(m_wrapper, &TreelandShortcutWrapper::activated, this, &WaylandKeyHandler::onActivated);
+    connect(m_wrapper, &TreelandShortcutWrapper::protocolInactive, this, [this]() {
         qWarning() << "WaylandKeyHandler: Protocol inactive, clearing all bindings";
         m_nameToId.clear();
         m_idToNames.clear();
@@ -191,7 +191,7 @@ bool WaylandKeyHandler::registerKey(const KeyConfig &config)
         // Determine action: if triggerType is Action (3), use value? 
         // But KeyConfig usually maps to Command/App, which means we want 'notify' action (1).
         // If triggerType is Action (3), we might want to pass that action ID to compositor?
-        // Design doc says: "WaylandGestureHandler ... 如果 config.triggerType == 3 (Action), action = config.triggerValue[0].toInt()"
+        // Design doc says: "WaylandGestureHandler ... if config.triggerType == 3 (Action), action = config.triggerValue[0].toInt()"
         // For KeyHandler, it says "WaylandKeyHandler uses bind_key".
         // And "ActionExecutor ... triggerType 3 (Action) is handled by compositor".
         // So if triggerType is 3, we should bind with that action ID.

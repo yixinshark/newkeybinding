@@ -1,7 +1,5 @@
 #include "keybindingmanager.h"
-#include "backend/wayland/treelandwrapper.h"
-#include "backend/x11/x11keyhandler.h"
-#include "backend/wayland/waylandkeyhandler.h"
+#include "backend/abstractkeyhandler.h"
 #include "config/configloader.h"
 #include "actionexecutor.h"
 #include "translationmanager.h"
@@ -10,10 +8,13 @@
 #include <QDebug>
 #include <QDBusConnection>
 
-KeybindingManager::KeybindingManager(ConfigLoader *loader, ActionExecutor *executor, TranslationManager *translationManager, QObject *parent)
+KeybindingManager::KeybindingManager(ConfigLoader *loader, ActionExecutor *executor, 
+                                     TranslationManager *translationManager,
+                                     AbstractKeyHandler *keyHandler,
+                                     QObject *parent)
     : QObject(parent)
     , m_loader(loader)
-    , m_keyHandler(nullptr)
+    , m_keyHandler(keyHandler)
     , m_executor(executor)
     , m_translationManager(translationManager)
 {
@@ -22,41 +23,9 @@ KeybindingManager::KeybindingManager(ConfigLoader *loader, ActionExecutor *execu
 
     qDBusRegisterMetaType<ShortcutInfo>();
     qDBusRegisterMetaType<QList<ShortcutInfo>>();
-}
 
-KeybindingManager::~KeybindingManager()
-{
-}
-
-void KeybindingManager::init()
-{
-    // Detect platform
-    if (qgetenv("XDG_SESSION_TYPE").toLower() == "wayland") {
-        auto *wrapper = TreelandWrapper::instance();
-        m_keyHandler = new WaylandKeyHandler(wrapper, this);
-
-        // If protocol is already active, register immediately (deferred via QueuedConnection)
-        if (wrapper->isActive()) {
-            QMetaObject::invokeMethod(this, &KeybindingManager::registerAllShortcuts, Qt::QueuedConnection);
-        } else {
-            // Connect protocol ready signal - register shortcuts when protocol is ready
-            connect(wrapper, &TreelandWrapper::ready, this, &KeybindingManager::registerAllShortcuts);
-        }
-
-        // Connect protocol disconnected signal - clear local state
-        connect(wrapper, &TreelandWrapper::protocolInactive, this, [this]() {
-            qWarning() << "KeybindingManager: Protocol disconnected, clearing shortcut map";
-            m_keyConfigsMap.clear();
-        });
-    } else {
-        m_keyHandler = new X11KeyHandler(this);
-        // X11: register immediately
-        registerAllShortcuts();
-    }
-
+    // Connect signals
     connect(m_keyHandler, &AbstractKeyHandler::keyActivated, this, &KeybindingManager::onKeyActivated);
-
-    // Connect loader signals for future updates
     connect(m_loader, &ConfigLoader::keyConfigChanged, this, &KeybindingManager::onKeyConfigChanged);
     connect(m_loader, &ConfigLoader::keyConfigAdded, this, [this](const KeyConfig &newConfig){
         if (registerShortcut(newConfig)) {
@@ -64,28 +33,34 @@ void KeybindingManager::init()
             m_keyHandler->commit();
         }
     });
-
     connect(m_loader, &ConfigLoader::configRemoved, this, &KeybindingManager::onConfigRemoved);
+}
+
+KeybindingManager::~KeybindingManager()
+{
 }
 
 void KeybindingManager::registerAllShortcuts()
 {
     qDebug() << "KeybindingManager: Registering all shortcuts...";
-
+    
     // Clear existing registrations first
     m_keyConfigsMap.clear();
-
+    
     // Register existing configs
     for (const KeyConfig &config : m_loader->keys()) {
         if (registerShortcut(config)) {
             m_keyConfigsMap[config.getId()] = config;
         }
     }
-
-    // Commit all bindings at once
-    m_keyHandler->commit();
-
+    
     qDebug() << "KeybindingManager: Registered" << m_keyConfigsMap.size() << "shortcuts";
+}
+
+void KeybindingManager::clearState()
+{
+    qWarning() << "KeybindingManager: Clearing internal state due to protocol disconnection";
+    m_keyConfigsMap.clear();
 }
 
 QList<ShortcutInfo> KeybindingManager::ListAllShortcuts()

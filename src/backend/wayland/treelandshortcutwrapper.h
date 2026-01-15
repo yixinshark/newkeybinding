@@ -6,17 +6,13 @@
 
 #include "qwayland-treeland-shortcut-manager-v2.h"
 
-class TreelandWrapper : public QWaylandClientExtensionTemplate<TreelandWrapper>,
+class TreelandShortcutWrapper : public QWaylandClientExtensionTemplate<TreelandShortcutWrapper>,
                         public QtWayland::treeland_shortcut_manager_v2
 {
     Q_OBJECT
 public:
-    static TreelandWrapper *instance();
-    ~TreelandWrapper() override;
-
-    // Delete copy/move to enforce singleton
-    TreelandWrapper(const TreelandWrapper &) = delete;
-    TreelandWrapper &operator=(const TreelandWrapper &) = delete;
+    explicit TreelandShortcutWrapper(QObject *parent = nullptr);
+    ~TreelandShortcutWrapper() override;
 
     bool bindKey(const QString &name, const QString &key, int mode, int action);
     bool bindSwipeGesture(const QString &name, int finger, int direction, int action);
@@ -24,6 +20,12 @@ public:
     bool unbind(const QString &name);
     void commit();
     bool commitAndWait(int timeoutMs = 3000);
+
+    /**
+     * @brief Initialize protocol binding (deferred initialization)
+     * Connect ready and protocolInactive signals before calling this method
+     */
+    void initProtocol();
 
 signals:
     void ready();              // Protocol ready, can start registering shortcuts
@@ -37,7 +39,5 @@ protected:
     void treeland_shortcut_manager_v2_commit_failure(const QString &name, uint32_t error) override;
 
 private:
-    explicit TreelandWrapper();
-
     struct ::treeland_shortcut_manager_v2 *m_boundObject = nullptr;  // Track bound object for session recovery
 };

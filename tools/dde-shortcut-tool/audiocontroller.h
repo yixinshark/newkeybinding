@@ -19,7 +19,7 @@ public:
     bool execute(const QString &action) override;
     QString actionHelp(const QString &action) const override;
 
-    // 音频控制方法
+    // Audio control methods
     bool toggleSinkMute();
     bool toggleSourceMute();
     bool changeSinkVolume(bool raised);
@@ -27,7 +27,7 @@ public:
 private:
     void showOSD(const QString &signal);
 
-    // 辅助函数：获取默认音频设备
+    // Helper functions: get default audio device
     QString getDefaultSinkPath();
     QString getDefaultSourcePath();
 

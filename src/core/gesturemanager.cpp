@@ -1,6 +1,4 @@
 #include "gesturemanager.h"
-#include "backend/wayland/waylandgesturehandler.h"
-#include "backend/wayland/treelandwrapper.h"
 #include "config/configloader.h"
 #include "backend/abstractgesturehandler.h"
 #include "actionexecutor.h"
@@ -9,10 +7,13 @@
 #include <QDebug>
 #include <QDBusConnection>
 
-GestureManager::GestureManager(ConfigLoader *loader, ActionExecutor *executor, TranslationManager *translationManager, QObject *parent)
+GestureManager::GestureManager(ConfigLoader *loader, ActionExecutor *executor, 
+                            TranslationManager *translationManager,
+                            AbstractGestureHandler *gestureHandler,
+                            QObject *parent)
     : QObject(parent)
     , m_loader(loader)
-    , m_gestureHandler(nullptr)
+    , m_gestureHandler(gestureHandler)
     , m_executor(executor)
     , m_translationManager(translationManager)
 {
@@ -21,43 +22,19 @@ GestureManager::GestureManager(ConfigLoader *loader, ActionExecutor *executor, T
 
     qDBusRegisterMetaType<GestureInfo>();
     qDBusRegisterMetaType<QList<GestureInfo>>();
-}
 
-GestureManager::~GestureManager()
-{
-}
 
-void GestureManager::init()
-{
-    // Check platform and create gesture handler if on Wayland
-    if (qgetenv("XDG_SESSION_TYPE").toLower() == "wayland") {
-        auto *wrapper = TreelandWrapper::instance();
-        m_gestureHandler = new WaylandGestureHandler(wrapper, this);
-
-        // If protocol is already active, register immediately (deferred via QueuedConnection)
-        if (wrapper->isActive()) {
-            QMetaObject::invokeMethod(this, &GestureManager::registerAllGestures, Qt::QueuedConnection);
-        } else {
-            // Connect protocol ready signal - register gestures when protocol is ready
-            connect(wrapper, &TreelandWrapper::ready, this, &GestureManager::registerAllGestures);
-        }
-
-        // Connect protocol disconnected signal - clear local state
-        connect(wrapper, &TreelandWrapper::protocolInactive, this, [this]() {
-            qWarning() << "GestureManager: Protocol disconnected, clearing gesture map";
-            m_gestureConfigsMap.clear();
-        });
-    } else {
-        qInfo() << "GestureManager: Not on Wayland platform, gestures not available";
-        return;
-    }
-
+    // Connect handler signals if not already connected
     connect(m_gestureHandler, &AbstractGestureHandler::activated, this, &GestureManager::onGestureActivated);
 
     // Connect loader signals for future updates
     connect(m_loader, &ConfigLoader::gestureConfigChanged, this, &GestureManager::onGestureConfigChanged);
     connect(m_loader, &ConfigLoader::configRemoved, this, &GestureManager::onGestureConfigRemoved);
     connect(m_loader, &ConfigLoader::gestureConfigAdded, this, &GestureManager::onGestureConfigAdded);
+}
+
+GestureManager::~GestureManager()
+{
 }
 
 void GestureManager::registerAllGestures()
@@ -75,10 +52,13 @@ void GestureManager::registerAllGestures()
         }
     }
 
-    // Commit all bindings at once
-    m_gestureHandler->commit();
-
     qDebug() << "GestureManager: Registered" << m_gestureConfigsMap.size() << "gestures";
+}
+
+void GestureManager::clearState()
+{
+    qWarning() << "GestureManager: Clearing internal state due to protocol disconnection";
+    m_gestureConfigsMap.clear();
 }
 
 QList<GestureInfo> GestureManager::ListAllGestures()

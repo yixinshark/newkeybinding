@@ -26,72 +26,72 @@ public:
     QString actionHelp(const QString &action) const override;
     
     /**
-     * @brief 处理电源键按下事件
+     * @brief Handle power button press event
      */
     void handlePowerButton();
     
     /**
-     * @brief 处理系统睡眠事件
+     * @brief Handle system suspend event
      */
     void handleSystemSuspend();
     
     /**
-     * @brief 切换性能模式
+     * @brief Switch power/performance mode
      */
     void switchPowerMode();
 
 private:
     /**
-     * @brief 检查是否使用电池供电
-     * @return true 如果使用电池供电
+     * @brief Check if running on battery power
+     * @return true if on battery power
      */
     bool isOnBattery();
     
     /**
-     * @brief 获取电源键行为配置
-     * @return 电源键行为枚举值
+     * @brief Get power button action configuration
+     * @return Power button action enum value
      */
     int getPowerButtonAction();
     
     /**
-     * @brief 检查屏幕黑屏锁定配置
-     * @return true 如果启用屏幕黑屏锁定
+     * @brief Check screen-off lock configuration
+     * @return true if screen-off lock is enabled
      */
     bool shouldLockOnScreenBlack();
     
     /**
-     * @brief 检查睡眠锁定配置
-     * @return true 如果启用睡眠锁定
+     * @brief Check sleep lock configuration
+     * @return true if sleep lock is enabled
      */
     bool shouldLockOnSleep();
     
     /**
-     * @brief 执行系统关机
+     * @brief Execute system shutdown
      */
     void systemShutdown();
     
     /**
-     * @brief 执行系统睡眠
+     * @brief Execute system suspend
      */
     void systemSuspend();
     
     /**
-     * @brief 执行系统休眠
+     * @brief Execute system hibernate
      */
     void systemHibernate();
     
     /**
-     * @brief 关闭屏幕
+     * @brief Turn off screen
      */
     void systemTurnOffScreen();
     
     /**
-     * @brief 显示关机界面
+     * @brief Show shutdown UI dialog
      */
     void showShutdownUI();
     
     /**
-     * @brief 执行系统锁定
+     * @brief Execute system lock
      */
     void systemLock();
 

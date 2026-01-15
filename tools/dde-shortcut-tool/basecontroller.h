@@ -6,10 +6,10 @@
 #include <QStringList>
 
 /**
- * @brief 控制器抽象基类
+ * @brief Abstract base class for controllers
  * 
- * 所有快捷键工具控制器都必须继承此类并实现相关接口。
- * 这样可以通过统一的接口进行命令分发。
+ * All shortcut tool controllers must inherit from this class and implement the interface.
+ * This allows command dispatching through a unified interface.
  */
 class BaseController : public QObject
 {
@@ -20,28 +20,28 @@ public:
     virtual ~BaseController() = default;
 
     /**
-     * @brief 获取控制器名称（子命令名称）
-     * @return 如 "audio"、"display"、"power" 等
+     * @brief Get controller name (subcommand name)
+     * @return e.g. "audio", "display", "power", etc.
      */
     virtual QString name() const = 0;
 
     /**
-     * @brief 获取支持的动作列表
-     * @return 动作名称列表，如 ["mute-toggle", "volume-up", "volume-down"]
+     * @brief Get list of supported actions
+     * @return Action name list, e.g. ["mute-toggle", "volume-up", "volume-down"]
      */
     virtual QStringList supportedActions() const = 0;
 
     /**
-     * @brief 执行指定动作
-     * @param action 动作名称
-     * @return 执行成功返回 true，否则返回 false
+     * @brief Execute specified action
+     * @param action Action name
+     * @return true on success, false otherwise
      */
     virtual bool execute(const QString &action) = 0;
 
     /**
-     * @brief 获取动作的帮助说明
-     * @param action 动作名称
-     * @return 帮助说明文本
+     * @brief Get help text for an action
+     * @param action Action name
+     * @return Help text
      */
     virtual QString actionHelp(const QString &action) const { 
         Q_UNUSED(action);

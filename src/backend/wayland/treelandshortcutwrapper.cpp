@@ -1,21 +1,22 @@
-#include "treelandwrapper.h"
+#include "treelandshortcutwrapper.h"
 
 #include <QDebug>
 #include <QEventLoop>
 #include <QTimer>
 #include <qlogging.h>
 
-TreelandWrapper::TreelandWrapper()
-    : QWaylandClientExtensionTemplate<TreelandWrapper>(1) // version 1
+TreelandShortcutWrapper::TreelandShortcutWrapper(QObject *parent)
+    : QWaylandClientExtensionTemplate<TreelandShortcutWrapper>(1) // version 1
     , QtWayland::treeland_shortcut_manager_v2()
 {
-    connect(this, &TreelandWrapper::activeChanged, this, [this]() {
+    setParent(parent);
+
+    connect(this, &TreelandShortcutWrapper::activeChanged, this, [this]() {
         if (isActive()) {
             qDebug() << "TreelandShortcutManager protocol is now active, acquiring...";
             acquire();
             m_boundObject = object();  // Save bound object for session recovery check
-            // Defer ready signal to next event loop to avoid QtWayland race condition
-            QMetaObject::invokeMethod(this, &TreelandWrapper::ready, Qt::QueuedConnection);
+            emit ready();  // Emit signal directly since signal is connected before init() is called
         } else {
             qWarning() << "TreelandShortcutManager protocol is now inactive!";
             m_boundObject = nullptr;
@@ -23,50 +24,49 @@ TreelandWrapper::TreelandWrapper()
         }
     });
 
+    // Don't call initialize() in constructor; let external code call init() to trigger it
+}
+
+void TreelandShortcutWrapper::initProtocol()
+{
     initialize();
 }
 
-TreelandWrapper *TreelandWrapper::instance()
-{
-    static TreelandWrapper s_instance;
-    return &s_instance;
-}
-
-TreelandWrapper::~TreelandWrapper()
+TreelandShortcutWrapper::~TreelandShortcutWrapper()
 {
     if (isActive()) {
         destroy();
     }
 }
 
-bool TreelandWrapper::bindKey(const QString &name, const QString &key, int mode, int action)
+bool TreelandShortcutWrapper::bindKey(const QString &name, const QString &key, int mode, int action)
 {
     if (!isActive()) return false;
     bind_key(name, key, mode, action);
     return true;
 }
 
-bool TreelandWrapper::bindSwipeGesture(const QString &name, int finger, int direction, int action)
+bool TreelandShortcutWrapper::bindSwipeGesture(const QString &name, int finger, int direction, int action)
 {
     if (!isActive()) return false;
     bind_swipe_gesture(name, finger, direction, action);
     return true;
 }
 
-bool TreelandWrapper::bindHoldGesture(const QString &name, int finger, int action)
+bool TreelandShortcutWrapper::bindHoldGesture(const QString &name, int finger, int action)
 {
     if (!isActive()) return false;
     bind_hold_gesture(name, finger, action);
     return true;
 }
 
-bool TreelandWrapper::unbind(const QString &name)
+bool TreelandShortcutWrapper::unbind(const QString &name)
 {
     if (!isActive()) return false;
 
     // Check if object changed (session recovery scenario)
     if (object() != m_boundObject) {
-        qWarning() << "TreelandWrapper::unbind: object changed, skip unbind for" << name;
+        qWarning() << "TreelandShortcutWrapper::unbind: object changed, skip unbind for" << name;
         return false;
     }
 
@@ -74,13 +74,13 @@ bool TreelandWrapper::unbind(const QString &name)
     return true;
 }
 
-void TreelandWrapper::commit()
+void TreelandShortcutWrapper::commit()
 {
     if (!isActive()) return;
     QtWayland::treeland_shortcut_manager_v2::commit();
 }
 
-bool TreelandWrapper::commitAndWait(int timeoutMs)
+bool TreelandShortcutWrapper::commitAndWait(int timeoutMs)
 {
     if (!isActive()) return false;
 
@@ -88,16 +88,16 @@ bool TreelandWrapper::commitAndWait(int timeoutMs)
     bool success = false;
     bool responded = false;
 
-    auto conn = connect(this, &TreelandWrapper::commitStatus, &loop, [&](bool status) {
+    auto conn = connect(this, &TreelandShortcutWrapper::commitStatus, &loop, [&](bool status) {
         loop.quit();
         success = status;
         responded = true;
-        qDebug() << "TreelandWrapper::commitAndWait response:" << status;
+        qDebug() << "TreelandShortcutWrapper::commitAndWait response:" << status;
     }, Qt::SingleShotConnection);
 
     QTimer::singleShot(timeoutMs, &loop, [&]() {
         if (!responded) {
-            qWarning() << "TreelandWrapper::commitAndWait timeout after" << timeoutMs << "ms";
+            qWarning() << "TreelandShortcutWrapper::commitAndWait timeout after" << timeoutMs << "ms";
             loop.quit();
         }
     });
@@ -109,19 +109,19 @@ bool TreelandWrapper::commitAndWait(int timeoutMs)
     return success;
 }
 
-void TreelandWrapper::treeland_shortcut_manager_v2_activated(const QString &name, uint32_t repeat)
+void TreelandShortcutWrapper::treeland_shortcut_manager_v2_activated(const QString &name, uint32_t repeat)
 {
     Q_UNUSED(repeat);
     qDebug() << "Treeland Shortcut Manager Activated:" << name << repeat;
     emit activated(name);
 }
 
-void TreelandWrapper::treeland_shortcut_manager_v2_commit_success()
+void TreelandShortcutWrapper::treeland_shortcut_manager_v2_commit_success()
 {
     emit commitStatus(true);
 }
 
-void TreelandWrapper::treeland_shortcut_manager_v2_commit_failure(const QString &name, uint32_t error)
+void TreelandShortcutWrapper::treeland_shortcut_manager_v2_commit_failure(const QString &name, uint32_t error)
 {
     qWarning() << "Treeland Shortcut Manager Commit Failed:" << name << "Error:" << error;
     emit commitStatus(false);

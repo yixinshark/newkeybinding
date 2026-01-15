@@ -9,11 +9,11 @@
 class BaseController;
 
 /**
- * @brief 命令行解析器
+ * @brief Command line parser
  * 
- * 解析命令行参数并分发到对应的控制器执行。
+ * Parses command line arguments and dispatches to corresponding controllers.
  * 
- * 使用示例:
+ * Usage examples:
  *   dde-shortcut-tool audio mute-toggle
  *   dde-shortcut-tool display brightness-up
  *   dde-shortcut-tool --help
@@ -28,27 +28,27 @@ public:
     ~CommandParser();
 
     /**
-     * @brief 注册控制器
-     * @param controller 控制器实例，所有权转移给 CommandParser
+     * @brief Register a controller
+     * @param controller Controller instance, ownership transfers to CommandParser
      */
     void registerController(BaseController *controller);
 
     /**
-     * @brief 解析并执行命令
-     * @param argc 参数数量
-     * @param argv 参数数组
-     * @return 执行成功返回 0，失败返回非零错误码
+     * @brief Parse and execute command
+     * @param argc Argument count
+     * @param argv Argument array
+     * @return 0 on success, non-zero error code on failure
      */
     int run(int argc, char *argv[]);
 
     /**
-     * @brief 打印帮助信息
+     * @brief Print help information
      */
     void printHelp();
 
     /**
-     * @brief 打印指定控制器的帮助信息
-     * @param controllerName 控制器名称
+     * @brief Print help information for a specific controller
+     * @param controllerName Controller name
      */
     void printControllerHelp(const QString &controllerName);
 
