@@ -229,6 +229,15 @@ KeyConfig ConfigLoader::parseKeyConfig(DConfig *config)
     keyConfig.triggerValue = config->value("triggerValue").toStringList();
     keyConfig.category = config->value("category").toInt(); 
     keyConfig.hotkeys = config->value("hotkeys").toStringList();
+    
+    // Parse keyEventFlags, default to Release (0x2) if not specified
+    QVariant flagsVar = config->value("keyEventFlags");
+    if (flagsVar.isValid()) {
+        keyConfig.keyEventFlags = flagsVar.toInt();
+    } else {
+        keyConfig.keyEventFlags = KeyEventFlag::Release;
+    }
+    
     return keyConfig;
 }
 
@@ -251,11 +260,12 @@ GestureConfig ConfigLoader::parseGestureConfig(DConfig *config)
 
 void ConfigLoader::dumpConfigs()
 {
-    qDebug() << "--- Registered Keybindings (from Config) ---";
+    qDebug() << "--- Registered Keybindings (from Config) --- keyEventFlags:1-press,2-release,4-autoRepeat---";
     for (const KeyConfig &config : m_keys) {
         qDebug().noquote() << QString("  ID: %1").arg(config.getId());
         qDebug().noquote() << QString("  Hotkeys: %1").arg(config.hotkeys.join(", "));
         qDebug().noquote() << QString("  Action:  %1").arg(config.triggerValue.join(" "));
+        qDebug().noquote() << QString("  keyEventFlags: %1").arg(config.keyEventFlags);
         qDebug() << "";
     }
 

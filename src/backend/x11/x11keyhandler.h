@@ -6,6 +6,7 @@
 #include <xcb/xcb_keysyms.h>
 #include <QSocketNotifier>
 #include <QMap>
+#include <QSet>
 
 class X11KeyHandler : public AbstractKeyHandler
 {
@@ -43,4 +44,8 @@ private:
     QMap<uint32_t, QString> m_grabbedKeys;
     // Map shortcutId -> List of (keycode | mods)
     QMap<QString, QList<uint32_t>> m_shortcutKeys;
+    // Map shortcutId -> keyEventFlags
+    QMap<QString, int> m_shortcutFlags;
+    // Track keys currently held down for repeat detection
+    QSet<uint32_t> m_keysHeld;
 };

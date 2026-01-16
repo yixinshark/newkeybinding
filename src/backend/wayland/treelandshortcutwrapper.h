@@ -1,7 +1,6 @@
 #pragma once
 
 #include <QObject>
-#include <cstdint>
 #include <QWaylandClientExtension>
 
 #include "qwayland-treeland-shortcut-manager-v2.h"
@@ -14,7 +13,7 @@ public:
     explicit TreelandShortcutWrapper(QObject *parent = nullptr);
     ~TreelandShortcutWrapper() override;
 
-    bool bindKey(const QString &name, const QString &key, int mode, int action);
+    bool bindKey(const QString &name, const QString &key, uint32_t flags, int action);
     bool bindSwipeGesture(const QString &name, int finger, int direction, int action);
     bool bindHoldGesture(const QString &name, int finger, int action);
     bool unbind(const QString &name);
@@ -30,11 +29,11 @@ public:
 signals:
     void ready();              // Protocol ready, can start registering shortcuts
     void protocolInactive();   // Protocol disconnected, need to clear state
-    void activated(const QString &name);
+    void activated(const QString &name, uint32_t flags);
     void commitStatus(bool success);
 
 protected:
-    void treeland_shortcut_manager_v2_activated(const QString &name, uint32_t repeat) override;
+    void treeland_shortcut_manager_v2_activated(const QString &name, uint32_t flags) override;
     void treeland_shortcut_manager_v2_commit_success() override;
     void treeland_shortcut_manager_v2_commit_failure(const QString &name, uint32_t error) override;
 

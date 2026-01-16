@@ -73,11 +73,12 @@ bool WaylandGestureHandler::commit()
     return success;
 }
 
-void WaylandGestureHandler::onActivated(const QString &name)
+void WaylandGestureHandler::onActivated(const QString &name, uint32_t flags)
 {
+    Q_UNUSED(flags);
     // Forward the activation signal to GestureHandler
     if (!m_bindings.contains(name)) return;
 
-    qDebug() << "WaylandGestureHandler::onActivated name:" << name;
+    qDebug() << "WaylandGestureHandler::onActivated name:" << name << "flags:" << flags;
     emit activated(name);
 }

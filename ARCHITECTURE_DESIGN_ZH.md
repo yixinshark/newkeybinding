@@ -325,6 +325,14 @@ classDiagram
 
 - `modifiable`: 用户是否可以修改（应用提供配置默认true，系统快捷键不可修改的为false，如果不可修改，则不需要监听配置文件的变化）
 
+- `keyEventFlags`: （可选）按键事件触发方式标志位，用于指定快捷键在何种按键事件时触发。这是一个位域值，可以组合使用：
+  - `1` (0x1): 按下时触发 (Press)
+  - `2` (0x2): 释放时触发 (Release) - **默认值**
+  - `4` (0x4): 重复时触发 (Repeat，即长按自动重复)
+  - 组合示例：`5` = Press + Repeat (1 + 4)，适用于音量调节、亮度调节等需要长按连续触发的快捷键
+  
+  如果配置文件中未指定此字段，默认为 `2` (Release)，即按键释放时触发，这与传统快捷键行为一致。
+
 **注意：**
 
 triggerType:
@@ -417,6 +425,16 @@ triggerType:
       "name": "modifiable",
       "name[zh_CN]": "能否修改快捷键",
       "description": "能否修改快捷键",
+      "permissions": "readonly",
+      "visibility": "private"
+    },
+    "keyEventFlags": {
+      "value": 2,
+      "serial": 0,
+      "flags": [],
+      "name": "keyEventFlags",
+      "name[zh_CN]": "按键事件标志",
+      "description": "按键事件触发方式: 1=按下, 2=释放(默认), 4=重复, 可组合(如5=按下+重复)",
       "permissions": "readonly",
       "visibility": "private"
     }
@@ -841,6 +859,13 @@ enum class TriggerType {
     Action
 };
 
+// Key event flags (bitfield, matches Wayland protocol keybind_flag)
+namespace KeyEventFlag {
+    constexpr int Press = 0x1;    // Trigger on key press
+    constexpr int Release = 0x2;  // Trigger on key release (default)
+    constexpr int Repeat = 0x4;   // Trigger on key repeat (auto-repeat)
+}
+
 enum Category {
     System = 1,
     App,
@@ -864,6 +889,9 @@ struct BaseConfig {
 // 键盘快捷键配置
 struct KeyConfig : public BaseConfig {
     QStringList hotkeys;    // 按键组合列表
+    int keyEventFlags;      // KeyEventFlag 位域: Press=0x1, Release=0x2, Repeat=0x4
+
+    KeyConfig() : keyEventFlags(KeyEventFlag::Release) {} // 默认为释放时触发
 
     bool isValid() const { return enabled && !appId.isEmpty() && !displayName.isEmpty() && !hotkeys.isEmpty(); }
 };
@@ -952,7 +980,7 @@ private:
 ```
 
 **DConfig 映射逻辑**:
-*   **KeyConfig**: 映射 `triggerType`, `triggerValue` (作为列表), `hotkeys` 等字段。
+*   **KeyConfig**: 映射 `triggerType`, `triggerValue` (作为列表), `hotkeys`, `keyEventFlags` (可选，默认为 Release) 等字段。
 *   **GestureConfig**: 映射 `gestureType`, `fingerCount`, `direction`, `triggerType`, `triggerValue` 等字段。
 
 **信号说明**:

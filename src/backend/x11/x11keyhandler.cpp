@@ -75,6 +75,7 @@ bool X11KeyHandler::registerKey(const KeyConfig &config)
 
     if (!grabbed.isEmpty()) {
         m_shortcutKeys.insert(config.getId(), grabbed);
+        m_shortcutFlags.insert(config.getId(), config.keyEventFlags);
     }
 
     return allSuccess;
@@ -85,12 +86,14 @@ bool X11KeyHandler::unregisterKey(const QString &shortcutId)
     if (!m_shortcutKeys.contains(shortcutId)) return false;
 
     QList<uint32_t> keys = m_shortcutKeys.take(shortcutId);
+    m_shortcutFlags.remove(shortcutId);
 
     for (uint32_t key : keys) {
         xcb_keycode_t keycode = key & 0xFFFF;
         uint16_t mods = key >> 16;
         ungrabKey(keycode, mods);
         m_grabbedKeys.remove(key);
+        m_keysHeld.remove(key);
     }
 
     return true;
@@ -180,21 +183,51 @@ bool X11KeyHandler::parseHotkey(const QString &hotkey, xcb_keycode_t &keycode, u
 
 void X11KeyHandler::handleXcbEvents()
 {
-    qInfo() << "handleXcbEvents--";
     xcb_generic_event_t *event;
     while ((event = xcb_poll_for_event(m_connection))) {
         uint8_t responseType = event->response_type & ~0x80;
-        // Key release
-        if (responseType == XCB_KEY_RELEASE) {
+        
+        if (responseType == XCB_KEY_PRESS || responseType == XCB_KEY_RELEASE) {
             auto *keyEvent = reinterpret_cast<xcb_key_press_event_t*>(event);
             uint16_t mods = getConcernedMods(keyEvent->state);
             uint32_t key = keyEvent->detail | (mods << 16);
             
-            if (m_grabbedKeys.contains(key)) {
-                QString shortcutId = m_grabbedKeys.value(key);
-                emit keyActivated(shortcutId);
+            if (!m_grabbedKeys.contains(key)) {
+                free(event);
+                continue;
+            }
+            
+            QString shortcutId = m_grabbedKeys.value(key);
+            int flags = m_shortcutFlags.value(shortcutId, KeyEventFlag::Release);
+            bool isPress = (responseType == XCB_KEY_PRESS);
+            
+            if (isPress) {
+                // Check if this is a repeat event (key already held down)
+                bool isRepeat = m_keysHeld.contains(key);
+                
+                if (!isRepeat) {
+                    // First press - mark key as held
+                    m_keysHeld.insert(key);
+                    
+                    if (flags & KeyEventFlag::Press) {
+                        emit keyActivated(shortcutId);
+                    }
+                } else {
+                    // Repeat event (autorepeat from X11)
+                    if (flags & KeyEventFlag::Repeat) {
+                        emit keyActivated(shortcutId);
+                    }
+                }
+            } else {
+                // Key release - mark key as no longer held
+                m_keysHeld.remove(key);
+                
+                if (flags & KeyEventFlag::Release) {
+                    emit keyActivated(shortcutId);
+                }
             }
         }
+
         free(event);
     }
 }

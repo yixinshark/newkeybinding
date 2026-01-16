@@ -6,7 +6,7 @@
 #include <qlogging.h>
 
 TreelandShortcutWrapper::TreelandShortcutWrapper(QObject *parent)
-    : QWaylandClientExtensionTemplate<TreelandShortcutWrapper>(1) // version 1
+    : QWaylandClientExtensionTemplate<TreelandShortcutWrapper>(2) // version 2
     , QtWayland::treeland_shortcut_manager_v2()
 {
     setParent(parent);
@@ -39,10 +39,10 @@ TreelandShortcutWrapper::~TreelandShortcutWrapper()
     }
 }
 
-bool TreelandShortcutWrapper::bindKey(const QString &name, const QString &key, int mode, int action)
+bool TreelandShortcutWrapper::bindKey(const QString &name, const QString &key, uint32_t flags, int action)
 {
     if (!isActive()) return false;
-    bind_key(name, key, mode, action);
+    bind_key(name, key, flags, action);
     return true;
 }
 
@@ -109,11 +109,10 @@ bool TreelandShortcutWrapper::commitAndWait(int timeoutMs)
     return success;
 }
 
-void TreelandShortcutWrapper::treeland_shortcut_manager_v2_activated(const QString &name, uint32_t repeat)
+void TreelandShortcutWrapper::treeland_shortcut_manager_v2_activated(const QString &name, uint32_t flags)
 {
-    Q_UNUSED(repeat);
-    qDebug() << "Treeland Shortcut Manager Activated:" << name << repeat;
-    emit activated(name);
+    qDebug() << "Treeland Shortcut Manager Activated:" << name << "flags:" << flags;
+    emit activated(name, flags);
 }
 
 void TreelandShortcutWrapper::treeland_shortcut_manager_v2_commit_success()

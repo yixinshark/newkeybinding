@@ -208,8 +208,9 @@ bool WaylandKeyHandler::registerKey(const KeyConfig &config)
              if (ok) action = val;
         }
 
-        int defaultMode = QtWayland::treeland_shortcut_manager_v2::keybind_mode_key_release;
-        if (m_wrapper->bindKey(name, hotkey, defaultMode, action)) {
+        // Use keyEventFlags from config, default to key_release (0x2)
+        int flags = config.keyEventFlags;
+        if (m_wrapper->bindKey(name, hotkey, flags, action)) {
             m_nameToId.insert(name, config.getId());
             bindings.append(name);
         } else {
@@ -249,12 +250,13 @@ bool WaylandKeyHandler::commit()
     return success;
 }
 
-void WaylandKeyHandler::onActivated(const QString &name)
+void WaylandKeyHandler::onActivated(const QString &name, uint32_t flags)
 {
+    Q_UNUSED(flags);
     // Forward the activation signal to KeybindingManager
     if (m_nameToId.contains(name)) {
         QString id = m_nameToId.value(name);
-        qDebug() << "WaylandKeyHandler::onActivated name:" << name << "id:" << id;
+        qDebug() << "WaylandKeyHandler::onActivated name:" << name << "id:" << id << "flags:" << flags;
         
         emit keyActivated(id);
     }

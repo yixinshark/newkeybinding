@@ -34,6 +34,16 @@
             "permissions": "readonly",
             "visibility": "private"
         },
+        "keyEventFlags": {
+            "value": 5,
+            "serial": 0,
+            "flags": [],
+            "name": "keyEventFlags",
+            "name[zh_CN]": "按键事件标志",
+            "description": "按键事件触发方式: 1=按下, 2=释放, 4=重复, 可组合(如5=按下+重复)",
+            "permissions": "readonly",
+            "visibility": "private"
+        },
         "triggerType": {
             "value": 1,
             "serial": 0,

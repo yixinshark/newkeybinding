@@ -9,6 +9,13 @@ enum class TriggerType {
     Action
 };
 
+// Key event flags (bitfield, matches Wayland protocol keybind_flag)
+namespace KeyEventFlag {
+    constexpr int Press = 0x1;    // Trigger on key press
+    constexpr int Release = 0x2; // Trigger on key release
+    constexpr int Repeat = 0x4;  // Trigger on key repeat (auto-repeat)
+}
+
 enum Category {
     System = 1,
     App,
@@ -34,6 +41,9 @@ struct BaseConfig
 struct KeyConfig : public BaseConfig
 {
     QStringList hotkeys;    // List of key combinations
+    int keyEventFlags;      // KeyEventFlag bitfield: Press=0x1, Release=0x2, Repeat=0x4
+
+    KeyConfig() : keyEventFlags(KeyEventFlag::Release) {} // Default to release
 
     bool isValid() const { return enabled && !appId.isEmpty() && !displayName.isEmpty() && !hotkeys.isEmpty(); }
 };

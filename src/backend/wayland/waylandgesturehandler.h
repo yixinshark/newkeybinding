@@ -16,7 +16,7 @@ public:
     bool commit() override;
 
 private slots:
-    void onActivated(const QString &name);
+    void onActivated(const QString &name, uint32_t flags);
 
 private:
     TreelandShortcutWrapper *m_wrapper = nullptr;
