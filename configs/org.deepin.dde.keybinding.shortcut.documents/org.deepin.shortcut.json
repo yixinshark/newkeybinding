@@ -10,7 +10,7 @@
             "permissions": "readonly",
             "visibility": "private",
             "name[zh_CN]": "提供快捷键应用Id",
-            "description": "provide shutcut app id"
+            "description": "provide shortcut app id"
         },
         "displayName": {
             "value": "Documents",

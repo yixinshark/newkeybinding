@@ -51,3 +51,8 @@ CPackSourceConfig.cmake
 
 # Gemini artifacts (if applicable, but usually kept separate)
 .gemini/
+
+# Temporary/working files
+design.md
+output.log
+*.log

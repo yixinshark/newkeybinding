@@ -8,7 +8,7 @@
             "flags": [],
             "name": "appId",
             "name[zh_CN]": "提供快捷键应用Id",
-            "description": "provide shutcut app id",
+            "description": "provide shortcut app id",
             "permissions": "readonly",
             "visibility": "private"
         },

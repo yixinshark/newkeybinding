@@ -371,7 +371,7 @@ triggerType:
       "flags": [],
       "name": "appId",
       "name[zh_CN]": "提供快捷键应用Id",
-      "description": "provide shutcut app id",
+      "description": "provide shortcut app id",
       "permissions": "readwrite",
       "visibility": "private"
     },
@@ -501,7 +501,7 @@ triggerType:
       "flags": [],
       "name": "appId",
       "name[zh_CN]": "提供手势快捷键应用Id",
-      "description": "provide shutcut app id",
+      "description": "provide shortcut app id",
       "permissions": "readwrite",
       "visibility": "private"
     },
@@ -594,11 +594,11 @@ triggerType:
 
 1. 安装在/usr/share/dsg/configs/org.deepin.dde.keybinding/，org.deepin.dde.keybinding这个appId下
 2. subpath格式要求为，快捷键：**appId.shortcut.xxx**，**appId.gesture.xxx**，其中“xxx”可以使用配置文件中的displayName字段值
-3. 文件名统一为org.deepin.shutcut.json
+3. 文件名统一为org.deepin.shortcut.json
 
-**如**：/usr/share/dsg/configs/org.deepin.dde.keybinding/deepin-mail.shortcut.aaa/org.deepin.shutcut.json
+**如**：/usr/share/dsg/configs/org.deepin.dde.keybinding/deepin-mail.shortcut.aaa/org.deepin.shortcut.json
 
-/usr/share/dsg/configs/org.deepin.dde.keybinding/deepin-mail.gesture.xxx/org.deepin.shutcut.json
+/usr/share/dsg/configs/org.deepin.dde.keybinding/deepin-mail.gesture.xxx/org.deepin.shortcut.json
 
 ### 3.6 快捷键displayName翻译文件
 
@@ -939,7 +939,7 @@ struct GestureConfig : public BaseConfig {
 **扫描路径**:
 *   `/usr/share/dsg/configs/org.deepin.dde.keybinding/`
 *   子目录格式: `appId.shortcut.xxx` 或 `appId.gesture.xxx`
-*   文件名: `org.deepin.shutcut.json`
+*   文件名: `org.deepin.shortcut.json`
 
 ```cpp
 // configloader.h
