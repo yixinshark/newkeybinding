@@ -17,7 +17,6 @@ public:
     QString actionHelp(const QString &action) const override;
 
 private:
-    void showLauncher();
     void launchMime(const QString &mimeType);
 };
 

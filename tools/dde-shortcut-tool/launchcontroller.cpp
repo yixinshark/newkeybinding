@@ -1,11 +1,7 @@
 #include "launchcontroller.h"
 
 #include <QDebug>
-#include <QDBusInterface>
 #include <QProcess>
-#include <QStandardPaths>
-#include <QFile>
-#include <QDir>
 
 LaunchController::LaunchController(QObject *parent)
     : BaseController(parent)
@@ -18,25 +14,13 @@ LaunchController::~LaunchController()
 
 QStringList LaunchController::supportedActions() const
 {
-    return {
-        "search",
-        "tools",
-        "messenger",
-        "battery",
-        "mime"
-    };
+    return {"mime"};
 }
 
 bool LaunchController::execute(const QString &action, const QStringList &args)
 {
-    if (action == "search" || action == "tools" || action == "messenger") {
-        showLauncher();
-        return true;
-    } else if (action == "battery") {
-        QProcess::startDetached("dde-control-center", {"-m", "power"});
-        return true;
-    } else if (action == "mime" && !args.isEmpty()) {
-        launchMime(args.join(' '));
+    if (action == "mime" && !args.isEmpty()) {
+        launchMime(args.first());
         return true;
     }
 
@@ -46,35 +30,24 @@ bool LaunchController::execute(const QString &action, const QStringList &args)
 
 QString LaunchController::actionHelp(const QString &action) const
 {
-    static const QMap<QString, QString> helpMap = {
-        {"search", "Show application launcher/search"},
-        {"tools", "Show system tools launcher"},
-        {"messenger", "Show messenger launcher"},
-        {"battery", "Show battery settings"},
-        {"mime", "Launch default application for MIME type"}
-    };
-    return helpMap.value(action);
+    if (action == "mime")
+        return "Launch default application for MIME type";
+    return QString();
 }
 
-void LaunchController::showLauncher()
-{
-    qDebug() << "Showing launcher";
-    QDBusInterface interface("org.deepin.dde.Launcher", "/org/deepin/dde/Launcher", "org.deepin.dde.Launcher");
-    if (interface.isValid()) {
-        interface.call("Show");
-    } else {
-        qWarning() << "Failed to call Launcher Show";
-    }
-}
-
+/**
+ * @brief Launch default application for MIME type
+ * @param mimeType MIME type string, supports:
+ *   - Standard MIME types: audio/mpeg, video/mp4, image/png, etc.
+ *   - Scheme handlers: x-scheme-handler/http, x-scheme-handler/mailto, etc.
+ */
 void LaunchController::launchMime(const QString &mimeType)
 {
     qDebug() << "Launching default app for MIME:" << mimeType;
     
-    // Resolve default desktop file using xdg-mime
     QProcess query;
     query.start("xdg-mime", {"query", "default", mimeType});
-    if (!query.waitForFinished()) {
+    if (!query.waitForFinished() || query.exitCode() != 0) {
         qWarning() << "Failed to query default app for" << mimeType;
         return;
     }
@@ -85,27 +58,11 @@ void LaunchController::launchMime(const QString &mimeType)
         return;
     }
 
-    // Launch using gio launch if it's a desktop file
-    if (desktopFile.endsWith(".desktop")) {
-        // Try common paths
-        QString fullPath;
-        if (QFile::exists("/usr/share/applications/" + desktopFile)) {
-            fullPath = "/usr/share/applications/" + desktopFile;
-        } else if (QFile::exists(QDir::homePath() + "/.local/share/applications/" + desktopFile)) {
-            fullPath = QDir::homePath() + "/.local/share/applications/" + desktopFile;
-        }
-
-        if (!fullPath.isEmpty()) {
-            QProcess::startDetached("gio", {"launch", fullPath});
-            return;
-        }
-    }
+    // dde-am supports appId directly (without .desktop suffix)
+    QString appId = desktopFile.endsWith(".desktop")
+                    ? desktopFile.chopped(8)
+                    : desktopFile;
     
-    // Fallback: use xdg-open if it's a scheme or if gio launch failed
-    if (mimeType.startsWith("x-scheme-handler/")) {
-        QString scheme = mimeType.mid(17);
-        QProcess::startDetached("xdg-open", {scheme + "://"});
-    } else {
-        qWarning() << "Failed to resolve and launch desktop file for" << mimeType;
-    }
+    qDebug() << "Launching app via dde-am:" << appId;
+    QProcess::startDetached("/usr/bin/dde-am", {appId});
 }
