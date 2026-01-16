@@ -49,8 +49,10 @@ QStringList DisplayController::supportedActions() const
     };
 }
 
-bool DisplayController::execute(const QString &action)
+bool DisplayController::execute(const QString &action, const QStringList &args)
 {
+    Q_UNUSED(args);
+    
     if (action == "brightness-up") {
         return changeBrightness(true);
     } else if (action == "brightness-down") {

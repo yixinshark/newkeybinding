@@ -34,9 +34,10 @@ public:
     /**
      * @brief Execute specified action
      * @param action Action name
+     * @param args Additional arguments for the action
      * @return true on success, false otherwise
      */
-    virtual bool execute(const QString &action) = 0;
+    virtual bool execute(const QString &action, const QStringList &args = QStringList()) = 0;
 
     /**
      * @brief Get help text for an action

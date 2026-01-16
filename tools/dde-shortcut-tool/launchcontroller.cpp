@@ -27,18 +27,15 @@ QStringList LaunchController::supportedActions() const
     };
 }
 
-bool LaunchController::execute(const QString &action)
+bool LaunchController::execute(const QString &action, const QStringList &args)
 {
-    QStringList args = action.split(' ');
-    QString cmd = args.takeFirst();
-
-    if (cmd == "search" || cmd == "tools" || cmd == "messenger") {
+    if (action == "search" || action == "tools" || action == "messenger") {
         showLauncher();
         return true;
-    } else if (cmd == "battery") {
+    } else if (action == "battery") {
         QProcess::startDetached("dde-control-center", {"-m", "power"});
         return true;
-    } else if (cmd == "mime" && !args.isEmpty()) {
+    } else if (action == "mime" && !args.isEmpty()) {
         launchMime(args.join(' '));
         return true;
     }

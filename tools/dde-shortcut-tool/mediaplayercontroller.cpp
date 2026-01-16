@@ -29,8 +29,10 @@ QStringList MediaPlayerController::supportedActions() const
     };
 }
 
-bool MediaPlayerController::execute(const QString &action)
+bool MediaPlayerController::execute(const QString &action, const QStringList &args)
 {
+    Q_UNUSED(args);
+    
     QString playerService = getActivePlayer();
     if (playerService.isEmpty()) {
         qDebug() << "No active media player found";

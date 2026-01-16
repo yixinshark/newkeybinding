@@ -89,8 +89,10 @@ QStringList LockKeyController::supportedActions() const
     };
 }
 
-bool LockKeyController::execute(const QString &action)
+bool LockKeyController::execute(const QString &action, const QStringList &args)
 {
+    Q_UNUSED(args);
+    
     if (action == "capslock") {
         handleCapsLockOSD();
         return true;

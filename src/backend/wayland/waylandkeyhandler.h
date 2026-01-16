@@ -49,6 +49,8 @@ public:
 
     bool getCapsLockState() const override;
     bool getNumLockState() const override;
+    void setCapsLockState(bool on) override;
+    void setNumLockState(bool on) override;
 
 private slots:
     void onActivated(const QString &name);

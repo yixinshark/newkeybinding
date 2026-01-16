@@ -15,7 +15,7 @@ public:
     // BaseController interface
     QString name() const override { return "kbdlight"; }
     QStringList supportedActions() const override;
-    bool execute(const QString &action) override;
+    bool execute(const QString &action, const QStringList &args = QStringList()) override;
     QString actionHelp(const QString &action) const override;
 
     bool toggle();

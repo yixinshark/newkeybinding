@@ -10,11 +10,14 @@
 
 ### 2.1 高级模块
 
-1.  **ConfigManager（配置管理器）**: 处理 DConfig 交互、解析和更新。
-2.  **KeybindingCore（快捷键核心）**: 中央协调器。
-3.  **BackendAbstraction（后端抽象）**: X11 和 Wayland 的接口。
-4.  **ActionExecutor（动作执行器）**: 通过 `QProcess` 处理命令执行（dde-am 执行）。
-5.  **TranslationManager（翻译管理器）**: 处理快捷键名称的国际化加载与翻译。
+1.  **ShortcutManager（快捷键服务协调器）**: 顶层协调器，负责创建和管理所有子组件、处理平台差异、协调协议生命周期和统一提交、注册 DBus 服务。
+2.  **ConfigLoader（配置加载器）**: 处理 DConfig 交互、解析和更新。
+3.  **KeybindingManager（快捷键管理器）**: 管理键盘快捷键的注册、查询、修改，提供 `org.deepin.dde.Keybinding1` DBus 接口。
+4.  **GestureManager（手势管理器）**: 管理手势快捷键的注册、查询、修改，提供 `org.deepin.dde.Gesture1` DBus 接口（仅 Wayland）。
+5.  **BackendAbstraction（后端抽象）**: X11 和 Wayland 的接口，包括 `AbstractKeyHandler` 和 `AbstractGestureHandler`。
+6.  **TreelandShortcutWrapper（Treeland 协议封装）**: 封装 Wayland 协议交互，提供统一的 commit 机制。
+7.  **ActionExecutor（动作执行器）**: 通过 `QProcess` 处理命令执行（dde-am 执行）。
+8.  **TranslationManager（翻译管理器）**: 处理快捷键名称的国际化加载与翻译。
 
 ### 2.1.1 跨平台按键名称处理
 
@@ -26,103 +29,274 @@
 #### 模块图
 
 ```mermaid
-graph TD
-    subgraph "Configuration Module"
-        ConfigLoader[Config Loader]
-        DConfig[DConfig Manager]
-        ConfigLoader --> DConfig
+graph TB
+    subgraph Entry["入口层"]
+        Main["main.cpp"]
     end
 
-    subgraph "Core Module"
-        Manager[Keybinding Manager]
-        Registry[Shortcut Registry]
-        Manager --> Registry
+    subgraph Coordinator["协调层"]
+        SM["ShortcutManager 服务协调器"]
     end
 
-    subgraph "Backend Module"
-        AbstractKey[Abstract Key Handler]
-        AbstractGesture[Abstract Gesture Handler]
-        X11Key[X11 Key Backend]
-        WaylandKey[Wayland Key Backend]
-        WaylandGesture[Wayland Gesture Backend]
-        
-        AbstractKey <--> X11Key
-        AbstractKey <--> WaylandKey
-        AbstractGesture <--> WaylandGesture
+    subgraph Business["业务层"]
+        KM["KeybindingManager 快捷键管理"]
+        GM["GestureManager 手势管理"]
     end
 
-    subgraph "Action Module"
-        Executor[Action Executor]
+    subgraph Support["支撑层"]
+        CL["ConfigLoader 配置加载"]
+        TM["TranslationManager 翻译管理"]
+        AE["ActionExecutor 动作执行"]
     end
 
-    ConfigLoader -->|Updates| Manager
-    Manager -->|Controls| AbstractKey
-    Manager -->|Controls| AbstractGesture
-    AbstractKey -->|Signals Event| Manager
-    Manager -->|Triggers| Executor
+    subgraph Abstract["抽象层"]
+        AKH["AbstractKeyHandler"]
+        AGH["AbstractGestureHandler"]
+    end
+
+    subgraph BackendX11["后端层 - X11"]
+        X11H["X11KeyHandler"]
+    end
+
+    subgraph BackendWayland["后端层 - Wayland"]
+        WKH["WaylandKeyHandler"]
+        WGH["WaylandGestureHandler"]
+        TW["TreelandShortcutWrapper"]
+    end
+
+    subgraph Storage["存储层"]
+        DC[("DConfig")]
+    end
+
+    Main --> SM
+    SM --> KM
+    SM --> GM
+    
+    KM --> CL
+    KM --> TM
+    KM --> AE
+    KM --> AKH
+    GM --> CL
+    GM --> TM
+    GM --> AE
+    GM --> AGH
+
+    X11H -.->|实现| AKH
+    WKH -.->|实现| AKH
+    WGH -.->|实现| AGH
+    
+    WKH --> TW
+    WGH --> TW
+
+    CL --> DC
 ```
+
+#### 数据流图
+
+```mermaid
+graph LR
+    subgraph Input["输入"]
+        KEY["按键事件"]
+        GESTURE["手势事件"]
+        DBUS["DBus调用"]
+    end
+
+    subgraph Process["处理"]
+        HANDLER["Handler 事件捕获"]
+        MANAGER["Manager 业务处理"]
+        EXECUTOR["Executor 动作执行"]
+    end
+
+    subgraph Output["输出"]
+        CMD["执行命令"]
+        APP["启动应用"]
+        SIGNAL["DBus信号"]
+    end
+
+    KEY --> HANDLER
+    GESTURE --> HANDLER
+    HANDLER --> MANAGER
+    DBUS --> MANAGER
+    MANAGER --> EXECUTOR
+    EXECUTOR --> CMD
+    EXECUTOR --> APP
+    MANAGER --> SIGNAL
+```
+
+#### 组件关系表
+
+| 层级 | 组件 | 职责 | DBus 接口 |
+|-----|------|-----|----------|
+| 协调层 | ShortcutManager | 服务协调、平台判断、生命周期管理 | - |
+| 业务层 | KeybindingManager | 键盘快捷键注册、查询、修改 | org.deepin.dde.Keybinding1 |
+| 业务层 | GestureManager | 手势快捷键注册、查询、修改 | org.deepin.dde.Gesture1 |
+| 支撑层 | ConfigLoader | DConfig 配置读取与监听 | - |
+| 支撑层 | TranslationManager | 国际化翻译 | - |
+| 支撑层 | ActionExecutor | 命令/应用执行 | - |
+| 抽象层 | AbstractKeyHandler | 按键处理抽象接口 | - |
+| 抽象层 | AbstractGestureHandler | 手势处理抽象接口 | - |
+| 后端层 | X11KeyHandler | X11 按键抓取（实现 AbstractKeyHandler） | - |
+| 后端层 | WaylandKeyHandler | Wayland 按键绑定（实现 AbstractKeyHandler） | - |
+| 后端层 | WaylandGestureHandler | Wayland 手势绑定（实现 AbstractGestureHandler） | - |
+| 后端层 | TreelandShortcutWrapper | Treeland 协议封装 | - |
 
 ### 2.2 类结构
 
 ```mermaid
 classDiagram
+    class ShortcutManager {
+        -bool m_isWayland
+        -TreelandShortcutWrapper* m_treelandShortcutWrapper
+        -ConfigLoader* m_loader
+        -ActionExecutor* m_executor
+        -TranslationManager* m_translationManager
+        -AbstractKeyHandler* m_keyHandler
+        -AbstractGestureHandler* m_gestureHandler
+        -KeybindingManager* m_keybindingManager
+        -GestureManager* m_gestureManager
+        +init() bool
+        -registerDBusService() bool
+        -registerAll()
+        -onProtocolInactive()
+    }
+
     class KeybindingManager {
-        +init()
-        +loadConfigs()
-        +reloadConfig(QString appId)
-        -handleKeyActivated(QString appId, QString triggerValue)
+        -ConfigLoader* m_loader
+        -AbstractKeyHandler* m_keyHandler
+        -ActionExecutor* m_executor
+        -TranslationManager* m_translationManager
+        -QMap~QString,KeyConfig~ m_keyConfigsMap
+        +registerAllShortcuts()
+        +clearState()
+        +ListAllShortcuts() QList~ShortcutInfo~
+        +ModifyHotkeys(id, newHotkeys) bool
+        +GetNumLockState() uint
+        +GetCapsLockState() uint
+        -onKeyActivated(shortcutId)
+    }
+
+    class GestureManager {
+        -ConfigLoader* m_loader
+        -AbstractGestureHandler* m_gestureHandler
+        -ActionExecutor* m_executor
+        -TranslationManager* m_translationManager
+        -QMap~QString,GestureConfig~ m_gestureConfigsMap
+        +registerAllGestures()
+        +clearState()
+        +ListAllGestures() QList~GestureInfo~
+        +ModifyGesture(id, action) bool
+        -onGestureActivated(gestureId)
     }
 
     class ConfigLoader {
+        -QList~KeyConfig~ m_keys
+        -QList~GestureConfig~ m_gestures
+        -QMap~QString,DConfig*~ m_configs
         +scanForConfigs()
-        +getAllConfigs() LoadedConfigs
+        +reload()
+        +resetConfig()
+        +updateValue(id, key, value)
+        +keys() QList~KeyConfig~
+        +gestures() QList~GestureConfig~
     }
 
     class AbstractKeyHandler {
         <<interface>>
-        +registerKey(KeyConfig config)
-        +unregisterKey(QString appId)
-        signal keyActivated(QString appId, QString triggerValue)
+        +registerKey(KeyConfig config) bool
+        +unregisterKey(QString shortcutId) bool
+        +commit() bool
+        +getCapsLockState() bool
+        +getNumLockState() bool
+        +setCapsLockState(bool on)
+        +setNumLockState(bool on)
+        signal keyActivated(QString shortcutId)
     }
 
     class AbstractGestureHandler {
         <<interface>>
-        +registerGesture(GestureConfig config)
-        +unregisterGesture(QString appId)
+        +registerGesture(GestureConfig config) bool
+        +unregisterGesture(QString appId) bool
+        +commit() bool
+        signal activated(QString name)
+    }
+
+    class TreelandShortcutWrapper {
+        -struct::treeland_shortcut_manager_v2* m_boundObject
+        +bindKey(name, key, mode, action) bool
+        +bindSwipeGesture(name, finger, direction, action) bool
+        +bindHoldGesture(name, finger, action) bool
+        +unbind(name) bool
+        +commit()
+        +commitAndWait(timeoutMs) bool
+        +initProtocol()
+        signal ready()
+        signal protocolInactive()
+        signal activated(QString name)
+        signal commitStatus(bool success)
     }
 
     class X11KeyHandler {
-        +registerKey()
-        +unregisterKey()
-        -xcb_grab_key()
+        +registerKey(KeyConfig config) bool
+        +unregisterKey(QString shortcutId) bool
+        +getCapsLockState() bool
+        +getNumLockState() bool
+        +setCapsLockState(bool on)
+        +setNumLockState(bool on)
     }
 
     class WaylandKeyHandler {
-        +registerKey()
-        +unregisterKey()
-        -bind_key()
+        -TreelandShortcutWrapper* m_wrapper
+        +registerKey(KeyConfig config) bool
+        +unregisterKey(QString shortcutId) bool
+        +commit() bool
     }
 
     class WaylandGestureHandler {
-        +registerGesture()
-        +unregisterGesture()
-        -bind_swipe_gesture()
-        -bind_hold_gesture()
+        -TreelandShortcutWrapper* m_wrapper
+        +registerGesture(GestureConfig config) bool
+        +unregisterGesture(QString appId) bool
+        +commit() bool
     }
 
     class ActionExecutor {
         +execute(BaseConfig config)
-        -runCommand(QString cmd)
+        -runCommand(QStringList cmd)
         -runApp(QString appId)
     }
 
+    class TranslationManager {
+        -QMap~QString,QTranslator*~ m_translators
+        -QString m_currentLanguage
+        +init()
+        +reload()
+        +translate(appId, key) QString
+    }
+
+    ShortcutManager --> ConfigLoader
+    ShortcutManager --> KeybindingManager
+    ShortcutManager --> GestureManager
+    ShortcutManager --> TreelandShortcutWrapper
+    ShortcutManager --> AbstractKeyHandler
+    ShortcutManager --> AbstractGestureHandler
+    ShortcutManager --> ActionExecutor
+    ShortcutManager --> TranslationManager
+
     KeybindingManager --> ConfigLoader
     KeybindingManager --> AbstractKeyHandler
-    KeybindingManager --> AbstractGestureHandler
     KeybindingManager --> ActionExecutor
+    KeybindingManager --> TranslationManager
+
+    GestureManager --> ConfigLoader
+    GestureManager --> AbstractGestureHandler
+    GestureManager --> ActionExecutor
+    GestureManager --> TranslationManager
+
     AbstractKeyHandler <|-- X11KeyHandler
     AbstractKeyHandler <|-- WaylandKeyHandler
     AbstractGestureHandler <|-- WaylandGestureHandler
+    
+    WaylandKeyHandler --> TreelandShortcutWrapper
+    WaylandGestureHandler --> TreelandShortcutWrapper
 ```
 
 ## 3. 配置格式规范
@@ -136,11 +310,8 @@ classDiagram
 - `appId`: 应用程序Id
 
 - `displayName`: 快捷键显示名称字段。
-  - `value`: **快捷键的逻辑名称**（同一应用下唯一）。该值将作为翻译的逻辑Key，由快捷键服务通过 QM 文件转换为本地化名称。
-  - `name`: 字段本身的描述名称，用于配置工具展示。
-  - `description`: 字段含义的详细描述。
-
-- `hotkeys`: 按键组合列表，支持配置多个，如 `["Meta+L", "Meta+R"]`。**强烈推荐使用 Qt 标准按键名称**（如 `Meta+D`, `Volume Mute`），避免使用 XKB 格式（如 `<Super>D`, `XF86AudioMute`）。
+  
+- `hotkeys`: 按键组合列表，支持配置多个，如 `["Meta+L", "Meta+R"]`。**使用 Qt 标准按键名称**（如 `Meta+D`, `Volume Mute`），避免使用 XKB 格式（如 `<Super>D`, `XF86AudioMute`）。参看Qt标准按键名称：https://codebrowser.dev/qt6/qtbase/src/gui/kernel/qkeysequence.cpp.html#keyname
 
 - `triggerType`: 行为触发类型，枚举：command：1，app：2，action：3（ treeland协议中定义）
 
@@ -436,6 +607,8 @@ triggerType:
 
 ## 4. wayland下协议
 
+### 4.1 treeland_shortcut_manager_v2
+
 ````xml
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="treeland_shortcut_manager_v2">
@@ -648,7 +821,9 @@ triggerType:
 
 ````
 
+### 4.2 kde-keystate
 
+获取特殊按键（Caps Lock，Num）状态协议：https://wayland.app/protocols/kde-keystate
 
 ## 5. 详细组件设计与实现参考
 
@@ -660,23 +835,42 @@ triggerType:
 #include <QString>
 #include <QStringList>
 
-// 基础配置信息
+enum class TriggerType {
+    Command = 1,
+    App,
+    Action
+};
+
+enum Category {
+    System = 1,
+    App,
+    Custom
+};
+
 // 基础配置信息
 struct BaseConfig {
-    QString appId;          // 应用程序 ID
-    QString displayName;    // 本地化名称
+    QString appId;              // 应用程序 ID
+    QString subPath;            // DConfig subPath (e.g. [appId].shortcut.xxx)
+    QString displayName;        // 本地化名称
+    int category;               // 1: System, 2: App, 3: Custom
     bool enabled;
     bool modifiable;
-    int triggerType;        // 1: Command, 2: App, 3: Action
-    QStringList triggerValue; // Command args, AppID, or Action Enum Value (as string list)
-    int category;           // 1: System, 2: App, 3: Custom
+    int triggerType;            // 1: Command, 2: App, 3: Action
+    QStringList triggerValue;   // Command args, AppID, or Action Enum Value (as string list)
+
+    QString getId() const { return subPath; }  // 使用 subPath 作为唯一标识
 };
 
 // 键盘快捷键配置
 struct KeyConfig : public BaseConfig {
     QStringList hotkeys;    // 按键组合列表
 
-    bool isValid() const { return !appId.isEmpty() && !hotkeys.isEmpty(); }
+    bool isValid() const { return enabled && !appId.isEmpty() && !displayName.isEmpty() && !hotkeys.isEmpty(); }
+};
+
+enum class GestureType {
+    Swipe = 1,
+    Hold
 };
 
 // 手势快捷键配置
@@ -685,9 +879,13 @@ struct GestureConfig : public BaseConfig {
     int fingerCount;
     int direction;          // 0: None, 1: Down, 2: Left, 3: Up, 4: Right
 
-    bool isValid() const { return !appId.isEmpty() && gestureType > 0 && fingerCount > 0; }
+    bool isValid() const { return enabled && !appId.isEmpty() && !displayName.isEmpty() && gestureType > 0 && fingerCount > 0; }
 };
 ```
+
+**注意**: 
+- 配置的唯一标识使用 `subPath`（通过 `getId()` 方法获取），而非 `appId`
+- `isValid()` 方法增加了 `enabled` 和 `displayName` 的检查
 
 ### 5.2 配置系统 (`ConfigLoader`)
 
@@ -701,41 +899,66 @@ struct GestureConfig : public BaseConfig {
 ```cpp
 // configloader.h
 #pragma once
+#include "core/shortcutconfig.h"
+
 #include <QObject>
 #include <QMap>
-#include "shortcutconfig.h"
-#include "dconfigmanager.h" 
+#include <QList>
+
+#include <DConfig>
+
+DCORE_USE_NAMESPACE
 
 struct LoadedConfigs {
     QList<KeyConfig> keys;
     QList<GestureConfig> gestures;
 };
 
-class ConfigLoader : public QObject {
+class ConfigLoader : public QObject
+{
     Q_OBJECT
 public:
     explicit ConfigLoader(QObject *parent = nullptr);
     
-    // 初始化扫描
     void scanForConfigs();
+    void reload();
+    void resetConfig();
+    void updateValue(const QString &id, const QString &key, const QVariant &value);
+    void dumpConfigs();
     
-    // 获取所有已加载的配置
-    LoadedConfigs getAllConfigs() const;
+    QList<KeyConfig> keys() const { return m_keys; }
+    QList<GestureConfig> gestures() const { return m_gestures; }
 
 signals:
-    // 当配置发生变化时发出
     void keyConfigChanged(const KeyConfig &config);
     void gestureConfigChanged(const GestureConfig &config);
-    void configRemoved(const QString &appId);
+    void configRemoved(const QString &id);
+
+    void keyConfigAdded(const KeyConfig &config);
+    void gestureConfigAdded(const GestureConfig &config);
 
 private:
-    // ... 内部实现细节 ...
+    QSet<QString> discoverSubPaths();
+    bool needLoad(const QString &subPath);
+    void loadConfig(const QString &subPath, bool newOne = false);
+    KeyConfig parseKeyConfig(DConfig *config);
+    GestureConfig parseGestureConfig(DConfig *config);
+
+    QList<KeyConfig> m_keys;
+    QList<GestureConfig> m_gestures;
+    QMap<QString, DConfig*> m_configs; // Map subPath -> config
+    QMap<QString, QString> m_subPathToId; // Map subPath -> id
 };
 ```
 
 **DConfig 映射逻辑**:
 *   **KeyConfig**: 映射 `triggerType`, `triggerValue` (作为列表), `hotkeys` 等字段。
 *   **GestureConfig**: 映射 `gestureType`, `fingerCount`, `direction`, `triggerType`, `triggerValue` 等字段。
+
+**信号说明**:
+*   `keyConfigChanged` / `gestureConfigChanged`: 配置变更时发出
+*   `configRemoved`: 配置被删除时发出
+*   `keyConfigAdded` / `gestureConfigAdded`: 新配置添加时发出（用于热加载）
 
 ### 5.3 输入处理后端
 
@@ -747,54 +970,116 @@ private:
 // abstractkeyhandler.h
 #pragma once
 #include <QObject>
-#include "shortcutconfig.h"
+#include "core/shortcutconfig.h"
 
-class AbstractKeyHandler : public QObject {
+class AbstractKeyHandler : public QObject
+{
     Q_OBJECT
 public:
+    explicit AbstractKeyHandler(QObject *parent = nullptr) : QObject(parent) {}
+    virtual ~AbstractKeyHandler() = default;
+
     virtual bool registerKey(const KeyConfig &config) = 0;
-    virtual bool unregisterKey(const QString &appId) = 0;
+    virtual bool unregisterKey(const QString &shortcutId) = 0;
+
+    // Commit pending changes (Wayland only, no-op for X11)
+    // Returns true if commit succeeded or no-op, false if commit failed
+    virtual bool commit() { return true; }
+
+    // Lock key state operations (X11 only, default no-op for other backends)
+    virtual bool getCapsLockState() const { return false; }
+    virtual bool getNumLockState() const { return false; }
+    virtual void setCapsLockState(bool on) { Q_UNUSED(on); }
+    virtual void setNumLockState(bool on) { Q_UNUSED(on); }
+
 signals:
-    void keyActivated(const QString &appId, const QString &triggerValue);
+    void keyActivated(const QString &shortcutId);
 };
 
 // abstractgesturehandler.h
 #pragma once
 #include <QObject>
-#include "shortcutconfig.h"
+#include "core/shortcutconfig.h"
 
-class AbstractGestureHandler : public QObject {
+class AbstractGestureHandler : public QObject
+{
     Q_OBJECT
 public:
+    explicit AbstractGestureHandler(QObject *parent = nullptr) : QObject(parent) {}
+    virtual ~AbstractGestureHandler() = default;
+
     virtual bool registerGesture(const GestureConfig &config) = 0;
     virtual bool unregisterGesture(const QString &appId) = 0;
+
+    // Commit pending changes (Wayland only)
+    // Returns true if commit succeeded or no-op, false if commit failed
+    virtual bool commit() { return true; }
+
+signals:
+    void activated(const QString &name);
 };
 ```
 
+**注意**:
+*   `AbstractKeyHandler` 增加了 `commit()` 方法用于 Wayland 的批量提交
+*   `AbstractKeyHandler` 增加了锁定键状态操作（NumLock/CapsLock），仅 X11 实现
+*   信号参数使用 `shortcutId`（即 subPath）而非 `appId`
+
 #### 5.3.2 X11 后端实现
 
-X11 环境下只需要实现按键处理。
+X11 环境下只需要实现按键处理，同时支持锁定键状态查询和设置。
 
 ```cpp
 // x11keyhandler.h
 class X11KeyHandler : public AbstractKeyHandler {
-    // ... 实现 registerKey 使用 xcb_grab_key ...
+    // 实现 registerKey 使用 xcb_grab_key
+    // 实现锁定键状态操作（NumLock/CapsLock）
+    bool getCapsLockState() const override;
+    bool getNumLockState() const override;
+    void setCapsLockState(bool on) override;
+    void setNumLockState(bool on) override;
 };
 ```
 
 #### 5.3.3 Wayland 后端实现
 
-Wayland 环境下需要同时实现按键和手势处理。
+Wayland 环境下需要同时实现按键和手势处理，通过 `TreelandShortcutWrapper` 与 Compositor 交互。
 
 ```cpp
+// treelandshortcutwrapper.h
+class TreelandShortcutWrapper : public QWaylandClientExtensionTemplate<TreelandShortcutWrapper>,
+                        public QtWayland::treeland_shortcut_manager_v2
+{
+    Q_OBJECT
+public:
+    explicit TreelandShortcutWrapper(QObject *parent = nullptr);
+    ~TreelandShortcutWrapper() override;
+
+    bool bindKey(const QString &name, const QString &key, int mode, int action);
+    bool bindSwipeGesture(const QString &name, int finger, int direction, int action);
+    bool bindHoldGesture(const QString &name, int finger, int action);
+    bool unbind(const QString &name);
+    void commit();
+    bool commitAndWait(int timeoutMs = 3000);
+
+    void initProtocol();  // 延迟初始化协议绑定
+
+signals:
+    void ready();              // 协议就绪，可以开始注册快捷键
+    void protocolInactive();   // 协议断开，需要清理状态
+    void activated(const QString &name);
+    void commitStatus(bool success);
+};
+
 // waylandkeyhandler.h
 class WaylandKeyHandler : public AbstractKeyHandler {
-    // ... 实现 registerKey 使用 treeland bind_key ...
+    // 实现 registerKey 使用 treeland bind_key
+    // 通过 TreelandShortcutWrapper 进行协议交互
 };
 
 // waylandgesturehandler.h
 class WaylandGestureHandler : public AbstractGestureHandler {
-    // ... 实现 registerGesture 使用 treeland bind_swipe/hold_gesture ...
+    // 实现 registerGesture 使用 treeland bind_swipe/hold_gesture
     // 逻辑:
     // 如果 config.triggerType == 3 (Action), action = config.triggerValue[0].toInt()
     // 如果 config.triggerType == 1 (Command) 或 2 (App), action = 1 (notify)
@@ -802,15 +1087,75 @@ class WaylandGestureHandler : public AbstractGestureHandler {
 };
 ```
 
-**Manager 初始化逻辑**:
+#### 5.3.4 ShortcutManager 初始化逻辑
+
+`ShortcutManager` 作为顶层协调器，负责创建所有组件并协调 Wayland 协议生命周期：
+
 ```cpp
-void KeybindingManager::init() {
-    if (isWayland) {
-        m_keyHandler = new WaylandKeyHandler();
-        m_gestureHandler = new WaylandGestureHandler();
+bool ShortcutManager::init()
+{
+    m_loader->scanForConfigs();
+    m_translationManager->init();
+
+    // 创建 Handler
+    if (m_isWayland) {
+        m_treelandShortcutWrapper = new TreelandShortcutWrapper(this);
+        m_keyHandler = new WaylandKeyHandler(m_treelandShortcutWrapper, this);
+        m_gestureHandler = new WaylandGestureHandler(m_treelandShortcutWrapper, this);
     } else {
-        m_keyHandler = new X11KeyHandler();
-        m_gestureHandler = nullptr; // X11 不支持手势
+        m_keyHandler = new X11KeyHandler(this);
+        m_gestureHandler = nullptr;  // X11 不支持手势
+    }
+
+    // 创建业务管理器
+    m_keybindingManager = new KeybindingManager(m_loader, m_executor,
+         m_translationManager, m_keyHandler, this);
+    
+    if (m_isWayland) {
+        m_gestureManager = new GestureManager(m_loader, m_executor,
+             m_translationManager, m_gestureHandler, this);
+    }
+
+    if (!registerDBusService()) {
+        return false;
+    }
+
+    // 处理协议生命周期
+    if (m_isWayland) {
+        // 先连接信号，确保不会错过 ready 信号
+        connect(m_treelandShortcutWrapper, &TreelandShortcutWrapper::ready,
+                this, &ShortcutManager::registerAll);
+        connect(m_treelandShortcutWrapper, &TreelandShortcutWrapper::protocolInactive,
+                this, &ShortcutManager::onProtocolInactive);
+        
+        // 然后初始化协议
+        m_treelandShortcutWrapper->initProtocol();
+    } else {
+        // X11: 直接注册所有快捷键
+        registerAll();
+    }
+
+    return true;
+}
+
+void ShortcutManager::registerAll()
+{
+    // 注册所有快捷键
+    m_keybindingManager->registerAllShortcuts();
+
+    if (m_gestureManager) {
+        // 仅 Wayland
+        m_gestureManager->registerAllGestures();
+    }
+
+    if (m_isWayland) {
+        // 统一提交
+        bool success = m_treelandShortcutWrapper->commitAndWait();
+        if (success) {
+            qInfo() << "All shortcuts and gestures registered successfully";
+        } else {
+            qWarning() << "Commit failed";
+        }
     }
 }
 ```
@@ -822,13 +1167,13 @@ void KeybindingManager::init() {
 
 void ActionExecutor::execute(const BaseConfig &config) {
     if (config.triggerType == 1) { // Command
-        // execute: dde-am --exec "triggerValue" (list)
-        // config.triggerValue 是 QStringList，例如 ["/path/to/exe", "arg1", "arg2"]
+        // execute: dde-am --c "triggerValue" (list)
         runCommand(config.triggerValue);
     } else if (config.triggerType == 2) { // App
-        // execute: dde-am --start "triggerValue" (first element)
+        // execute: dde-am appId
         runApp(config.triggerValue.first());
     }
+    
     // triggerType 3 (Action) is handled by compositor
 }
 ```
@@ -840,34 +1185,68 @@ void ActionExecutor::execute(const BaseConfig &config) {
 ```mermaid
 sequenceDiagram
     participant Main
-    participant Manager as KeybindingManager
+    participant SM as ShortcutManager
     participant Loader as ConfigLoader
+    participant TM as TranslationManager
+    participant Wrapper as TreelandShortcutWrapper
+    participant KM as KeybindingManager
+    participant GM as GestureManager
     participant KeyHandler as AbstractKeyHandler
     participant GestureHandler as AbstractGestureHandler
     participant DConfig
 
-    Main->>Manager: init()
-    Manager->>KeyHandler: create(X11/Wayland)
-    Manager->>GestureHandler: create(Wayland only)
-    Manager->>Loader: scanForConfigs()
+    Main->>SM: new ShortcutManager()
+    Main->>SM: init()
+    
+    SM->>Loader: scanForConfigs()
     Loader->>DConfig: read configs
     DConfig-->>Loader: return JSON data
-    Loader-->>Manager: return LoadedConfigs (keys, gestures)
+    
+    SM->>TM: init()
+    
+    alt Wayland
+        SM->>Wrapper: new TreelandShortcutWrapper()
+        SM->>KeyHandler: new WaylandKeyHandler(wrapper)
+        SM->>GestureHandler: new WaylandGestureHandler(wrapper)
+    else X11
+        SM->>KeyHandler: new X11KeyHandler()
+        Note over SM: gestureHandler = nullptr
+    end
+    
+    SM->>KM: new KeybindingManager(loader, executor, tm, keyHandler)
+    
+    opt Wayland
+        SM->>GM: new GestureManager(loader, executor, tm, gestureHandler)
+    end
+    
+    SM->>SM: registerDBusService()
+    
+    alt Wayland
+        SM->>Wrapper: connect(ready, registerAll)
+        SM->>Wrapper: connect(protocolInactive, onProtocolInactive)
+        SM->>Wrapper: initProtocol()
+        Wrapper-->>SM: signal ready()
+    end
+    
+    SM->>SM: registerAll()
+    SM->>KM: registerAllShortcuts()
     
     loop For each KeyConfig
-        Manager->>KeyHandler: registerKey(config)
-        alt Success
-            KeyHandler-->>Manager: true
-        else Conflict
-            KeyHandler-->>Manager: false
-            Manager->>Manager: logError()
+        KM->>KeyHandler: registerKey(config)
+        KeyHandler-->>KM: true/false
+    end
+    
+    opt Wayland & GestureManager exists
+        SM->>GM: registerAllGestures()
+        loop For each GestureConfig
+            GM->>GestureHandler: registerGesture(config)
+            GestureHandler-->>GM: true/false
         end
     end
-
-    loop For each GestureConfig
-        opt If GestureHandler exists
-            Manager->>GestureHandler: registerGesture(config)
-        end
+    
+    opt Wayland
+        SM->>Wrapper: commitAndWait()
+        Wrapper-->>SM: success/failure
     end
 ```
 
@@ -878,132 +1257,239 @@ sequenceDiagram
     participant User
     participant OS as X11/Compositor
     participant KeyHandler as AbstractKeyHandler
-    participant Manager as KeybindingManager
+    participant KM as KeybindingManager
     participant Executor as ActionExecutor
     participant Process as QProcess
+    participant DBus as DBus Signal
 
     User->>OS: Press Keys (Ctrl+Alt+T)
     OS->>KeyHandler: Key Event / Protocol Event (activated)
-    KeyHandler->>KeyHandler: Lookup AppID by Key/Name
-    KeyHandler->>Manager: signal keyActivated(appId, triggerValue)
-    Manager->>Manager: Lookup KeyConfig by AppID
-    Manager->>Executor: execute(KeyConfig)
+    KeyHandler->>KeyHandler: Lookup shortcutId by Key/Name
+    KeyHandler->>KM: signal keyActivated(shortcutId)
+    KM->>KM: Lookup KeyConfig by shortcutId
     
     alt Command / App
+        KM->>Executor: execute(KeyConfig)
         Executor->>Process: startDetached(command)
     end
+    
+    KM->>DBus: emit ShortcutActivated(id, triggerValue)
+```
+
+### 6.3 协议断开恢复流程 (Wayland)
+
+```mermaid
+sequenceDiagram
+    participant Compositor
+    participant Wrapper as TreelandShortcutWrapper
+    participant SM as ShortcutManager
+    participant KM as KeybindingManager
+    participant GM as GestureManager
+
+    Compositor->>Wrapper: Protocol disconnected
+    Wrapper->>SM: signal protocolInactive()
+    SM->>KM: clearState()
+    KM->>KM: m_keyConfigsMap.clear()
+    SM->>GM: clearState()
+    GM->>GM: m_gestureConfigsMap.clear()
+    
+    Note over Wrapper: Wait for reconnection...
+    
+    Compositor->>Wrapper: Protocol reconnected
+    Wrapper->>SM: signal ready()
+    SM->>SM: registerAll()
+    Note over SM: Re-register all shortcuts and gestures
 ```
 
 ## 7. 目录结构
 
 ```
 src/
-├── main.cpp
+├── main.cpp                              # 应用入口
 ├── core/
-│   ├── keybindingmanager.cpp
-│   ├── keybindingmanager.h
-│   ├── actionexecutor.cpp
-│   ├── actionexecutor.h
-│   └── shortcutconfig.h
+│   ├── shortcutmanager.cpp/.h            # 服务协调器（顶层）
+│   ├── keybindingmanager.cpp/.h          # 快捷键管理器 (DBus: org.deepin.dde.Keybinding1)
+│   ├── gesturemanager.cpp/.h             # 手势管理器 (DBus: org.deepin.dde.Gesture1)
+│   ├── actionexecutor.cpp/.h             # 动作执行器
+│   ├── translationmanager.cpp/.h         # 翻译管理器
+│   ├── qkeysequenceconverter.cpp/.h      # Qt按键序列转换器（Qt <-> XKB）
+│   └── shortcutconfig.h                  # 配置数据结构定义
 ├── config/
-│   ├── configloader.cpp
-│   ├── configloader.h
-│   └── dconfigmanager.cpp/.h (Existing)
+│   └── configloader.cpp/.h               # DConfig 配置加载器
 ├── backend/
-│   ├── abstractkeyhandler.h
+│   ├── abstractkeyhandler.h              # 按键处理抽象接口
+│   ├── abstractgesturehandler.h          # 手势处理抽象接口
 │   ├── x11/
-│   │   ├── x11keyhandler.cpp
-│   │   └── x11keyhandler.h
+│   │   ├── x11keyhandler.cpp/.h          # X11 按键处理实现
+│   │   └── x11helper.cpp                 # X11 辅助函数
 │   └── wayland/
-│       ├── waylandkeyhandler.cpp
-│       └── waylandkeyhandler.h
+│       ├── treelandshortcutwrapper.cpp/.h # Treeland 协议封装
+│       ├── waylandkeyhandler.cpp/.h      # Wayland 按键处理实现
+│       └── waylandgesturehandler.cpp/.h  # Wayland 手势处理实现
 └── 3rdparty/
-    └── treeland-shortcut-manager-v2.xml
+    ├── treeland-shortcut-manager-v2.xml  # Treeland 快捷键协议定义
+    └── kde-keystate.xml                  # KDE 按键状态协议定义
 ```
 
 ## 8. DBus 接口设计
+
+### 8.0 服务概览
+
+系统提供两个 DBus 服务：
+
+| 服务 | 服务名称 | 对象路径 | 说明 |
+|------|---------|---------|------|
+| 快捷键服务 | `org.deepin.dde.Keybinding1` | `/org/deepin/dde/Keybinding1` | 键盘快捷键管理 |
+| 手势服务 | `org.deepin.dde.Gesture1` | `/org/deepin/dde/Gesture1` | 手势快捷键管理（仅 Wayland） |
+
+### 8.1 Keybinding1 接口
 
 服务名称: `org.deepin.dde.Keybinding1`
 对象路径: `/org/deepin/dde/Keybinding1`
 接口名称: `org.deepin.dde.Keybinding1`
 
-### 8.1 方法
+#### 8.1.1 数据结构
 
-#### 8.1.1 查询接口
+```cpp
+struct ShortcutInfo {
+    QString id;                 // 快捷键唯一标识（subPath）
+    QString displayName;        // 显示名称
+    int category;               // 分类：1-System, 2-App, 3-Custom
+    QStringList hotkeys;        // 按键组合列表
+    QString localLanguageName;  // 本地化名称
+};
+// DBus 签名: (ssiass)
+```
+
+#### 8.1.2 属性
+
+| 属性名 | 类型 | 读写 | 说明 |
+|-------|------|-----|------|
+| NumLockState | uint | RW | NumLock 状态 (0=off, 1=on) |
+| CapsLockState | uint | RW | CapsLock 状态 (0=off, 1=on) |
+
+#### 8.1.3 查询方法
 
 *   **`ListAllShortcuts`**
     *   **描述**: 获取所有已注册的按键快捷键信息。
-    *   **输出**: `a(sssiasb)` - 结构体数组 `[AppId, DisplayName, Hotkeys(comma-separated), TriggerType, TriggerValue(list), Enabled]`
+    *   **输出**: `a(ssiass)` - ShortcutInfo 数组
 
-*   **`ListAllGestures`**
-    *   **描述**: 获取所有手势配置。
-    *   **输出**: `a(ssiiiib)` - 结构体数组 `[AppId, DisplayName, GestureType, FingerCount, Direction, TriggerType, TriggerValue(list), Enabled]`
-    *   **注意**: `TriggerValue` 为 `as` 类型。
-
-*   **`GetShortcut`**
-    *   **描述**: 获取指定 AppId 的快捷键详细信息。
-    *   **输入**: `s` (appId)
-    *   **输出**: `(sssiasib)` - `[AppId, DisplayName, Hotkeys, TriggerType, TriggerValue, Category, Modifiable]`
-
-*   **`QueryShortcutsByApp`**
+*   **`ListShortcutsByApp`**
     *   **描述**: 获取指定应用的所有快捷键。
     *   **输入**: `s` (appId)
-    *   **输出**: `a(sssiasb)` - 结构体数组
+    *   **输出**: `a(ssiass)` - ShortcutInfo 数组
 
-*   **`QueryShortcutsByCategory`**
+*   **`ListShortcutsByCategory`**
     *   **描述**: 获取指定分类的所有快捷键。
     *   **输入**: `i` (category) - 1: System, 2: App, 3: Custom
-    *   **输出**: `a(sssiasb)` - 结构体数组
+    *   **输出**: `a(ssiass)` - ShortcutInfo 数组
+
+*   **`GetShortcut`**
+    *   **描述**: 获取指定 ID 的快捷键详细信息。
+    *   **输入**: `s` (id)
+    *   **输出**: `(ssiass)` - ShortcutInfo
 
 *   **`SearchShortcuts`**
     *   **描述**: 根据关键词（名称或按键）搜索快捷键。
     *   **输入**: `s` (keyword)
-    *   **输出**: `a(sssiasb)` - 结构体数组
+    *   **输出**: `a(ssiass)` - ShortcutInfo 数组
 
-#### 8.1.2 修改接口
+*   **`LookupConflictShortcut`**
+    *   **描述**: 检查按键组合是否已被占用。
+    *   **输入**: `s` (hotkey)
+    *   **输出**: `(ssiass)` - 冲突的 ShortcutInfo，如果无冲突返回空结构
+
+#### 8.1.4 修改方法
 
 *   **`ModifyHotkeys`**
     *   **描述**: 修改指定快捷键的按键组合。
-    *   **输入**: 
-        *   `appId` (s): 应用程序 ID
-        *   `newHotkeys` (as): 新的按键组合列表
+    *   **输入**: `s` (id), `as` (newHotkeys)
     *   **输出**: `b` (success)
 
-*   **`ModifyGesture`**
-    *   **描述**: 修改指定手势配置。
-    *   **输入**: 
-        *   `appId` (s): 应用程序 ID
-        *   `gestureType` (i): 手势类型
-        *   `fingerCount` (i): 手指数量
-        *   `direction` (i): 方向
-        *   `triggerType` (i): 触发类型
-        *   `triggerValue` (as): 触发值列表
+*   **`Disable`**
+    *   **描述**: 禁用指定快捷键。
+    *   **输入**: `s` (id)
     *   **输出**: `b` (success)
 
-*   **`ResetHotkeys`**
-    *   **描述**: 重置指定快捷键为默认值。
-    *   **输入**: `s` (appId)
-    *   **输出**: `b` (success)
+*   **`ReloadConfigs`**
+    *   **描述**: 重新扫描和加载配置（用于热加载）。
+    *   **输入**: 无
+    *   **输出**: 无
 
-*   **`SetEnabled`**
-    *   **描述**: 启用/禁用快捷键。
-    *   **输入**: `s` (appId), `b` (enabled)
-    *   **输出**: `b` (success)
+*   **`Reset`**
+    *   **描述**: 重置所有快捷键为默认值。
+    *   **输入**: 无
+    *   **输出**: 无
 
-#### 8.1.3 辅助接口
+#### 8.1.5 锁定键方法
 
-*   **`LookupConflict`**
-    *   **描述**: 检查按键组合是否已被占用。
-    *   **输入**: `s` (hotkey)
-    *   **输出**: `s` (conflictingAppId) - 如果无冲突返回空字符串。
+*   **`GetNumLockState`** / **`SetNumLockState`**
+    *   **描述**: 获取/设置 NumLock 状态
+    *   **类型**: `uint` (0=off, 1=on)
 
-### 8.2 信号
+*   **`GetCapsLockState`** / **`SetCapsLockState`**
+    *   **描述**: 获取/设置 CapsLock 状态
+    *   **类型**: `uint` (0=off, 1=on)
+
+#### 8.1.6 信号
 
 *   **`ShortcutChanged`**
-    *   **参数**: `s` (appId), `as` (newHotkeys)
+    *   **参数**: `s` (id), `(ssiass)` (ShortcutInfo)
 
 *   **`ShortcutActivated`**
-    *   **参数**: `s` (appId), `as` (triggerValue)
+    *   **参数**: `s` (id), `as` (triggerValue)
+
+*   **`ShortcutRemoved`**
+    *   **参数**: `s` (id)
+
+*   **`NumLockStateChanged`** / **`CapsLockStateChanged`**
+    *   **参数**: `u` (state: 0=off, 1=on)
+
+### 8.2 Gesture1 接口
+
+服务名称: `org.deepin.dde.Gesture1`
+对象路径: `/org/deepin/dde/Gesture1`
+接口名称: `org.deepin.dde.Gesture1`
+
+**注意**: 此服务仅在 Wayland 环境下可用。
+
+#### 8.2.1 数据结构
+
+```cpp
+struct GestureInfo {
+    QString id;                 // 手势唯一标识（subPath）
+    QString displayName;        // 显示名称
+    int category;               // 分类
+    int gestureType;            // 手势类型：1-Swipe, 2-Hold
+    int fingerCount;            // 手指数量
+    int direction;              // 方向：0-None, 1-Down, 2-Left, 3-Up, 4-Right
+    int triggerType;            // 触发类型
+    QStringList triggerValue;   // 触发值
+    QString localLanguageName;  // 本地化名称
+};
+// DBus 签名: (ssiiiiiass)
+```
+
+#### 8.2.2 方法
+
+*   **`ListAllGestures`**
+    *   **描述**: 获取所有手势配置。
+    *   **输出**: `a(ssiiiiiass)` - GestureInfo 数组
+
+*   **`ModifyGesture`**
+    *   **描述**: 修改指定手势的触发动作。
+    *   **输入**: `s` (id), `as` (action)
+    *   **输出**: `b` (success)
+
+#### 8.2.3 信号
+
+*   **`GestureInfosChanged`**
+    *   **描述**: 手势配置变更时发出
+    *   **参数**: 无
+
+*   **`GestureActivated`**
+    *   **描述**: 手势触发时发出
+    *   **参数**: `s` (id), `as` (triggerValue)
 
 ## 9. XDG Desktop Portal 兼容性设计
 

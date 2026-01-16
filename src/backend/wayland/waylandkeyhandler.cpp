@@ -275,3 +275,21 @@ bool WaylandKeyHandler::getNumLockState() const
     }
     return false;
 }
+
+void WaylandKeyHandler::setCapsLockState(bool on)
+{
+    // TODO: Implement Wayland-specific CapsLock state setting
+    // Need to use compositor DBus interface or Wayland protocol to simulate key press
+    // X11 uses xcb_test_fake_input, but this is not available on Wayland
+    Q_UNUSED(on);
+    qWarning() << "WaylandKeyHandler::setCapsLockState() not implemented for Wayland";
+}
+
+void WaylandKeyHandler::setNumLockState(bool on)
+{
+    // TODO: Implement Wayland-specific NumLock state setting
+    // Need to use compositor DBus interface or Wayland protocol to simulate key press
+    // X11 uses xcb_test_fake_input, but this is not available on Wayland
+    Q_UNUSED(on);
+    qWarning() << "WaylandKeyHandler::setNumLockState() not implemented for Wayland";
+}

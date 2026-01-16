@@ -89,8 +89,14 @@ int CommandParser::run(int argc, char *argv[])
         return 1;
     }
 
+    // Collect additional arguments (args[2], args[3], ...)
+    QStringList extraArgs;
+    for (int i = 2; i < args.size(); ++i) {
+        extraArgs << args[i];
+    }
+
     // Execute action
-    bool success = controller->execute(action);
+    bool success = controller->execute(action, extraArgs);
     if (!success) {
         QTextStream err(stderr);
         err << "Error: Failed to execute '" << controllerName << " " << action << "'\n";

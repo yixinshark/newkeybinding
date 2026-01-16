@@ -24,8 +24,10 @@ QStringList NetworkController::supportedActions() const
     return {"toggle-wifi", "toggle-airplane"};
 }
 
-bool NetworkController::execute(const QString &action)
+bool NetworkController::execute(const QString &action, const QStringList &args)
 {
+    Q_UNUSED(args);
+    
     if (action == "toggle-wifi") {
         toggleWifi();
         return true;

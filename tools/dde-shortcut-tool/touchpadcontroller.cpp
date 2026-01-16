@@ -39,8 +39,10 @@ QStringList TouchPadController::supportedActions() const
     };
 }
 
-bool TouchPadController::execute(const QString &action)
+bool TouchPadController::execute(const QString &action, const QStringList &args)
 {
+    Q_UNUSED(args);
+    
     if (action == "toggle") {
         return toggle();
     } else if (action == "on") {

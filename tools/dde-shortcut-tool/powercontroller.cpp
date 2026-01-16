@@ -70,8 +70,10 @@ QStringList PowerController::supportedActions() const
     };
 }
 
-bool PowerController::execute(const QString &action)
+bool PowerController::execute(const QString &action, const QStringList &args)
 {
+    Q_UNUSED(args);
+    
     if (action == "button") {
         handlePowerButton();
         return true;
@@ -222,7 +224,16 @@ void PowerController::systemHibernate()
 void PowerController::systemTurnOffScreen()
 {
     qDebug() << "Turning off screen";
-    // 使用 xset 命令关闭屏幕
+
+    QString sessionType = qEnvironmentVariable("XDG_SESSION_TYPE");
+    if (sessionType == "wayland") {
+        // TODO: Implement Wayland-specific screen off via compositor DBus interface
+        // xset dpms is not available on Wayland
+        qWarning() << "systemTurnOffScreen() not implemented for Wayland";
+        return;
+    }
+
+    // 使用 xset 命令关闭屏幕 (X11 only)
     QProcess::execute("xset", QStringList() << "dpms" << "force" << "off");
 }
 

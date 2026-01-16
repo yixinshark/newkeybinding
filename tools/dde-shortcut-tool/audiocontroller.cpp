@@ -41,8 +41,10 @@ QStringList AudioController::supportedActions() const
     };
 }
 
-bool AudioController::execute(const QString &action)
+bool AudioController::execute(const QString &action, const QStringList &args)
 {
+    Q_UNUSED(args);
+    
     if (action == "mute-toggle") {
         return toggleSinkMute();
     } else if (action == "volume-up") {

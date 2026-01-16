@@ -43,8 +43,10 @@ QStringList KbdLightController::supportedActions() const
     };
 }
 
-bool KbdLightController::execute(const QString &action)
+bool KbdLightController::execute(const QString &action, const QStringList &args)
 {
+    Q_UNUSED(args);
+    
     if (action == "toggle") {
         return toggle();
     } else if (action == "brightness-up") {
