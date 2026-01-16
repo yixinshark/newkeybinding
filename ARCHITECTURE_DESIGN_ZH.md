@@ -311,7 +311,24 @@ classDiagram
 
 - `displayName`: 快捷键显示名称字段。
   
-- `hotkeys`: 按键组合列表，支持配置多个，如 `["Meta+L", "Meta+R"]`。**使用 Qt 标准按键名称**（如 `Meta+D`, `Volume Mute`），避免使用 XKB 格式（如 `<Super>D`, `XF86AudioMute`）。参看Qt标准按键名称：https://codebrowser.dev/qt6/qtbase/src/gui/kernel/qkeysequence.cpp.html#keyname
+- `hotkeys`: 按键组合列表，支持配置多个，如 `["Meta+L", "Meta+R"]`。支持两种格式：
+  
+  1. **Qt 标准按键名称**（推荐）：如 `Meta+D`, `Volume Mute`，避免使用 XKB 格式（如 `<Super>D`, `XF86AudioMute`）。参看Qt标准按键名称：https://codebrowser.dev/qt6/qtbase/src/gui/kernel/qkeysequence.cpp.html#keyname
+  
+  2. **Linux 按键码**（用于特殊按键）：对于 Qt 未定义的特殊按键（如厂商自定义按键），可以直接使用 Linux 内核按键码。支持10进制和16进制格式：
+     - 10进制：`"530"` （从 evtest 工具获取）
+     - 16进制：`"0x212"` （从 input-event-codes.h 获取）
+     
+     常见特殊按键码（参考 linux/input-event-codes.h）：
+     - `530` (0x212): KEY_TOUCHPAD_TOGGLE - 触摸板开关
+     - `531` (0x213): KEY_TOUCHPAD_ON - 触摸板开
+     - `532` (0x214): KEY_TOUCHPAD_OFF - 触摸板关
+     - `116` (0x74): KEY_POWER - 电源键
+     - `248` (0xf8): KEY_MICMUTE - 麦克风静音
+     - `247` (0xf7): KEY_RFKILL - 飞行模式
+     - `228` (0xe4): KEY_KBDILLUMTOGGLE - 键盘背光切换
+     
+     按键码通过 `org.deepin.dde.KeyEvent1` 系统服务（libinput）监听，X11 和 Wayland 下均可工作。
 
 - `triggerType`: 行为触发类型，枚举：command：1，app：2，action：3（ treeland协议中定义）
 

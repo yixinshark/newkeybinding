@@ -11,6 +11,7 @@
 class ConfigLoader;
 class ActionExecutor;
 class AbstractKeyHandler;
+class SpecialKeyHandler;
 class TranslationManager;
 
 struct ShortcutInfo {
@@ -93,6 +94,7 @@ private:
 
     ConfigLoader *m_loader;
     AbstractKeyHandler *m_keyHandler;
+    SpecialKeyHandler *m_specialKeyHandler;
     ActionExecutor *m_executor;
     TranslationManager *m_translationManager;
 

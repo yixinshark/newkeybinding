@@ -33,6 +33,8 @@ add_executable(dde-shortcut-manager
     src/config/configloader.h
     src/backend/abstractkeyhandler.h
     src/backend/abstractgesturehandler.h
+    src/backend/specialkeyhandler.cpp
+    src/backend/specialkeyhandler.h
     src/backend/x11/x11keyhandler.cpp
     src/backend/x11/x11keyhandler.h
     src/backend/x11/x11helper.cpp

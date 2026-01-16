@@ -1,5 +1,6 @@
 #include "keybindingmanager.h"
 #include "backend/abstractkeyhandler.h"
+#include "backend/specialkeyhandler.h"
 #include "config/configloader.h"
 #include "actionexecutor.h"
 #include "translationmanager.h"
@@ -15,6 +16,7 @@ KeybindingManager::KeybindingManager(ConfigLoader *loader, ActionExecutor *execu
     : QObject(parent)
     , m_loader(loader)
     , m_keyHandler(keyHandler)
+    , m_specialKeyHandler(new SpecialKeyHandler(this))
     , m_executor(executor)
     , m_translationManager(translationManager)
 {
@@ -24,8 +26,12 @@ KeybindingManager::KeybindingManager(ConfigLoader *loader, ActionExecutor *execu
     qDBusRegisterMetaType<ShortcutInfo>();
     qDBusRegisterMetaType<QList<ShortcutInfo>>();
 
-    // Connect signals
+    // Connect signals from key handler
     connect(m_keyHandler, &AbstractKeyHandler::keyActivated, this, &KeybindingManager::onKeyActivated);
+    
+    // Connect signals from special key handler
+    connect(m_specialKeyHandler, &SpecialKeyHandler::keyActivated, this, &KeybindingManager::onKeyActivated);
+    
     connect(m_loader, &ConfigLoader::keyConfigChanged, this, &KeybindingManager::onKeyConfigChanged);
     connect(m_loader, &ConfigLoader::keyConfigAdded, this, [this](const KeyConfig &newConfig){
         if (registerShortcut(newConfig)) {
@@ -289,21 +295,56 @@ bool KeybindingManager::registerShortcut(const KeyConfig &config)
         return false;
     }
 
-    // Check for conflicts before registering
+    // Separate hotkeys into normal keys and keycodes
+    QStringList normalHotkeys;
+    QStringList keycodeHotkeys;
+    
     for (const QString &hotkey : config.hotkeys) {
-        auto shortcutInfo = LookupConflictShortcut(hotkey);
-        if (!shortcutInfo.id.isEmpty()) {
-            qWarning() << "Shortcut conflict detected during init:"
-                        << "Config appId:" << config.appId
-                        << "Config displayName:" << config.displayName
-                        << "Config hotkeys:" << config.hotkeys
-                        << "Conflicts with:" << shortcutInfo.id << " " << shortcutInfo.displayName
-                        << "- Skipping registration";
-            return false;
+        if (SpecialKeyHandler::isKeycode(hotkey)) {
+            keycodeHotkeys.append(hotkey);
+        } else {
+            normalHotkeys.append(hotkey);
         }
     }
 
-    return m_keyHandler->registerKey(config);
+    bool registered = false;
+
+    // Register normal hotkeys via AbstractKeyHandler (X11/Wayland)
+    if (!normalHotkeys.isEmpty()) {
+        // Check for conflicts before registering
+        for (const QString &hotkey : normalHotkeys) {
+            auto shortcutInfo = LookupConflictShortcut(hotkey);
+            if (!shortcutInfo.id.isEmpty()) {
+                qWarning() << "Shortcut conflict detected during init:"
+                            << "Config appId:" << config.appId
+                            << "Config displayName:" << config.displayName
+                            << "Config hotkeys:" << config.hotkeys
+                            << "Conflicts with:" << shortcutInfo.id << " " << shortcutInfo.displayName
+                            << "- Skipping registration";
+                return false;
+            }
+        }
+
+        // Create a config with only normal hotkeys
+        KeyConfig normalConfig = config;
+        normalConfig.hotkeys = normalHotkeys;
+        
+        if (m_keyHandler->registerKey(normalConfig)) {
+            registered = true;
+        }
+    }
+
+    // Register keycode hotkeys via SpecialKeyHandler
+    if (!keycodeHotkeys.isEmpty()) {
+        KeyConfig keycodeConfig = config;
+        keycodeConfig.hotkeys = keycodeHotkeys;
+        
+        if (m_specialKeyHandler->registerKey(keycodeConfig)) {
+            registered = true;
+        }
+    }
+
+    return registered;
 }
 
 QString KeybindingManager::checkConflictForConfig(const KeyConfig &config, const QString &excludeId)
