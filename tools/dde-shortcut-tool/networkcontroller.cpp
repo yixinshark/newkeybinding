@@ -1,4 +1,5 @@
 #include "networkcontroller.h"
+
 #include <QDBusInterface>
 #include <QDBusReply>
 #include <QDebug>

@@ -2,9 +2,8 @@
 
 #include <QObject>
 #include <QMap>
-#include <QTranslator>
-#include <QDir>
-#include <QLocale>
+
+class QTranslator;
 
 class TranslationManager : public QObject
 {

@@ -1,8 +1,8 @@
 #pragma once
 
-#include <QObject>
-
 #include "core/shortcutconfig.h"
+
+#include <QObject>
 
 class AbstractGestureHandler : public QObject
 {

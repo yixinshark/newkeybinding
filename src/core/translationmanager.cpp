@@ -1,7 +1,10 @@
 #include "translationmanager.h"
+
 #include <QCoreApplication>
+#include <QTranslator>
 #include <QDebug>
 #include <QLocale>
+#include <QDir>
 
 TranslationManager::TranslationManager(QObject *parent)
     : QObject(parent)

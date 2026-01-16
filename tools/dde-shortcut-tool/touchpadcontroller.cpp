@@ -1,4 +1,5 @@
 #include "touchpadcontroller.h"
+
 #include <QDebug>
 #include <QDBusInterface>
 #include <QDBusReply>

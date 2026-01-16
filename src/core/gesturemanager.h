@@ -1,12 +1,13 @@
 #pragma once
 
+#include "shortcutconfig.h"
+
 #include <QObject>
 #include <QVariant>
 #include <QDBusContext>
 #include <QDBusArgument>
 #include <QDBusMetaType>
 
-#include "shortcutconfig.h"
 
 class ConfigLoader;
 class ActionExecutor;

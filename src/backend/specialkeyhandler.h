@@ -1,10 +1,11 @@
 #pragma once
 
+#include "core/shortcutconfig.h"
+
 #include <QObject>
 #include <QMap>
 #include <QSet>
 
-#include "core/shortcutconfig.h"
 
 /**
  * @brief Handler for special keycodes via org.deepin.dde.KeyEvent1 DBus signal
